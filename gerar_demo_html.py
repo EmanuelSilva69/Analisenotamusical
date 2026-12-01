@@ -60,6 +60,30 @@ FAIXAS = [
                      "legenda": "solo de saxofone, 24–34 s da gravação",
                      "janela_gabarito": False},
     },
+    {
+        "nome": "dizi_flute_chinese",
+        "rotulo": "Dizi · Flauta Chinesa · 15 s",
+        "inicio": 6.0,
+        "fim": 21.0,
+        "f_hi": 2200.0,
+        "bins": 220,
+        "hop_imagem": 640,
+        "destaque": {"inicio": 0.0, "fim": 10.0,
+                     "rotulo": "primeira frase · 6–16 s",
+                     "rotulo_curto": "primeira frase",
+                     "legenda": "primeira frase da flauta, 6–16 s da gravação",
+                     "janela_gabarito": False},
+    },
+    {
+        "nome": "mo_li_hua_guzheng",
+        "rotulo": "Mo Li Hua · Guzheng · 15 s",
+        "inicio": 20.0,
+        "fim": 35.0,
+        "f_hi": 1400.0,
+        "bins": 200,
+        "hop_imagem": 640,
+        "destaque": None,
+    },
 ]
 
 PISO_DB = -70.0
@@ -108,12 +132,17 @@ def carregar(nome: str) -> np.ndarray:
     return dados / pico * 0.95
 
 
-def wav_base64(seg: np.ndarray, fs: int = FS) -> str:
-    pcm = np.round(np.clip(seg, -1.0, 1.0) * 32767.0).astype("<i2")
+def wav_base64(seg: np.ndarray, fs: int = FS, bits: int = 16) -> str:
+    if bits == 8:
+        pcm = np.round(np.clip(seg, -1.0, 1.0) * 127.0 + 128.0).astype(np.uint8)
+        largura = 1
+    else:
+        pcm = np.round(np.clip(seg, -1.0, 1.0) * 32767.0).astype("<i2")
+        largura = 2
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
-        w.setsampwidth(2)
+        w.setsampwidth(largura)
         w.setframerate(fs)
         w.writeframes(pcm.tobytes())
     return base64.b64encode(buf.getvalue()).decode("ascii")
@@ -154,7 +183,7 @@ def campo(dicionario: dict, *nomes, origem: str):
     raise SystemExit(f"{origem}: nenhum de {nomes} em {sorted(dicionario)}")
 
 
-def montar_faixa(cfg: dict, g: dict) -> dict:
+def montar_faixa(cfg: dict, g: dict, bits_foco: int = 16) -> dict:
     nome = cfg["nome"]
     inteiro = carregar(nome)
     ini = int(round(cfg["inicio"] * FS))
@@ -169,6 +198,9 @@ def montar_faixa(cfg: dict, g: dict) -> dict:
     g["plt"].close(res["figura"])
 
     resumo = res["resumo"]
+    midis_sequencia = [int(n["midi"]) for n in res["notas"]]
+    deltas = (np.abs(np.diff(midis_sequencia))
+              if len(midis_sequencia) > 1 else np.array([0.0]))
     metricas = {
         "n_notas": int(campo(resumo, "n_notas", origem=nome)),
         "cobertura_pct": float(campo(resumo, "cobertura_pct", origem=nome)),
@@ -176,6 +208,8 @@ def montar_faixa(cfg: dict, g: dict) -> dict:
         "desvio_calib": float(campo(resumo, "desvio_medio_abs_cents", origem=nome)),
         "estabilidade": float(campo(resumo, "estabilidade_pct", origem=nome)),
         "energia_db": float(campo(resumo, "energia_removida_db", origem=nome)),
+        "saltos7_pct": float(100.0 * np.mean(deltas >= 7)),
+        "saltos12_pct": float(100.0 * np.mean(deltas >= 12)),
     }
 
     notas = [{
@@ -265,7 +299,7 @@ def montar_faixa(cfg: dict, g: dict) -> dict:
             "b64": base64.b64encode(matriz.tobytes()).decode("ascii"),
         },
         "audio_b64": wav_base64(trecho),
-        "foco_b64": wav_base64(res["sinais"]["nota_em_foco"]),
+        "foco_b64": wav_base64(res["sinais"]["nota_em_foco"], bits=bits_foco),
         "legenda_espectro": legenda_espectro,
         "legenda_geral": legenda_geral,
     }
@@ -273,17 +307,37 @@ def montar_faixa(cfg: dict, g: dict) -> dict:
 
 def main() -> None:
     g = carregar_detector()
+    # Com quatro faixas o foco em 16 bits passaria de 5 MB; 8 bits no áudio
+    # processado (original permanece em 16 bits) mantém o HTML abaixo de 4,5 MB.
+    bits_foco = 8 if len(FAIXAS) >= 4 else 16
     casos = []
     for cfg in FAIXAS:
-        caso = montar_faixa(cfg, g)
-        casos.append(caso)
+        caso = montar_faixa(cfg, g, bits_foco=bits_foco)
         e = caso["espectro"]
         m = caso["metricas"]
-        print(f'{caso["nome"]}: {m["n_notas"]} notas | cobertura '
-              f'{m["cobertura_pct"]:.1f} % | A4 {caso["a4"]:.2f} Hz | '
-              f'espectro {e["bins"]}×{e["frames"]} | '
-              f'áudio {len(caso["audio_b64"]) / 1024:.0f} kB + '
-              f'foco {len(caso["foco_b64"]) / 1024:.0f} kB')
+        resumo = (f'{caso["nome"]}: {m["n_notas"]} notas | cobertura '
+                  f'{m["cobertura_pct"]:.1f} % | A4 {caso["a4"]:.2f} Hz | '
+                  f'estab. {m["estabilidade"]:.1f} % | desvio '
+                  f'{m["desvio_calib"]:.2f} cents | saltos >= 12 '
+                  f'{m["saltos12_pct"]:.1f} % | espectro '
+                  f'{e["bins"]}×{e["frames"]} | áudio '
+                  f'{len(caso["audio_b64"]) / 1024:.0f} kB + foco '
+                  f'{len(caso["foco_b64"]) / 1024:.0f} kB')
+        if cfg["nome"] == "mo_li_hua_guzheng":
+            aprovada = (m["estabilidade"] >= 85.0
+                        and m["desvio_calib"] <= 10.0
+                        and m["saltos12_pct"] < 10.0)
+            if not aprovada:
+                print(resumo)
+                print("  -> fora da demo: não atingiu estabilidade >= 85 %, "
+                      "desvio <= 10 cents e saltos de oitava < 10 %.")
+                continue
+            print(resumo)
+            print("  -> incluída na demo: critérios de estabilidade, "
+                  "afinação e saltos de oitava atendidos.")
+        else:
+            print(resumo)
+        casos.append(caso)
 
     dados = {
         "gerado_em": "2026-12-01",

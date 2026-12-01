@@ -25,9 +25,9 @@ Os WAVs são carregados de `audios_teste/`; quando ausentes (por exemplo, no Col
 
 ## Demo interativa
 
-[`demo_notas_melodia.html`](demo_notas_melodia.html) — arquivo único de 2,7 MB, sem dependências: abre com duplo clique e toca os 15 s mais densos de cada faixa (`5–20 s` da Für Elise, `22–37 s` do Pink Panther), com o áudio embutido em base64. O eixo mostra sempre `0–15 s`; o recorte original aparece no subtítulo. O cursor acompanha o áudio, o piano roll acende as 69 (ou 35) notas, o pente harmônico `h·f0` mostra a máscara e a barra de leitura exibe nota, frequência e desvio em cents.
+[`demo_notas_melodia.html`](demo_notas_melodia.html) — arquivo único de 4,2 MB, sem dependências: abre com duplo clique e toca um recorte de 15 s de cada faixa (`5–20 s` da Für Elise, `22–37 s` do Pink Panther, `6–21 s` da Dizi e `20–35 s` do Mo Li Hua), com o áudio embutido em base64. O eixo mostra sempre `0–15 s`; o recorte original aparece no subtítulo. O cursor acompanha o áudio, o piano roll acende as 69, 35, 22 ou 40 notas, o pente harmônico `h·f0` mostra a máscara e a barra de leitura exibe nota, frequência e desvio em cents. O áudio processado (foco IFFT) usa PCM 8 bits para manter o arquivo abaixo de 4,5 MB; o original permanece em 16 bits.
 
-O seletor de áudio tem três fontes: **áudio original**, **nota em foco (IFFT)** — a ISTFT da máscara harmônica com o fundo a −18 dB — e **síntese das notas** (seno + 2º harmônico, envelope de 15 ms, gerada no Web Audio). Trocar de fonte durante a reprodução preserva a posição do cursor. A janela de gabarito (`5–15 s` da gravação, `0–10 s` na demo) fica destacada com `LCS 92,6 % · 25/27`; no Pink Panther o destaque é o solo `24–34 s`.
+O seletor de áudio tem três fontes: **áudio original**, **nota em foco (IFFT)** — a ISTFT da máscara harmônica com o fundo a −18 dB — e **síntese das notas** (seno + 2º harmônico, envelope de 15 ms, gerada no Web Audio). Trocar de fonte durante a reprodução preserva a posição do cursor e o botão **Início** leva à primeira nota. Só a Für Elise tem janela supervisionada: o gabarito (`5–15 s` da gravação, `0–10 s` na demo) fica destacado com `LCS 92,6 % · 25/27`. No Pink Panther o destaque é o solo `24–34 s`; na Dizi, a primeira frase `6–16 s`; no Mo Li Hua não há gabarito, só o recorte corrigido `20–35 s`.
 
 Para regerar depois de mexer no catálogo ou nos WAVs:
 
@@ -37,7 +37,7 @@ Para regerar depois de mexer no catálogo ou nos WAVs:
 
 O gerador lê as células de definição do notebook, reexecuta `dn_processar` sobre cada recorte de 15 s, calcula a ISTFT da máscara (para o modo "nota em foco"), monta o espectrograma de imagem e injeta tudo no template `demo_notas_template.html`. O notebook não é alterado.
 
-Resultados dos recortes: Für Elise `5–20 s` com 69 notas, cobertura 98,8 %, A4 441,25 Hz, desvio 3,4 cents, LCS 25/27; Pink Panther `22–37 s` com 35 notas, cobertura 75,3 %, A4 436,18 Hz, desvio 10,1 cents, estabilidade 91,9 %.
+Resultados dos recortes da demo: Für Elise `5–20 s` com 69 notas, cobertura 98,8 %, A4 441,25 Hz, desvio 3,4 cents, LCS 25/27; Pink Panther `22–37 s` com 35 notas, cobertura 75,3 %, A4 436,18 Hz, desvio 10,1 cents, estabilidade 91,9 %; Dizi `6–21 s` com 22 notas, cobertura 84,0 %, A4 437,54 Hz, desvio 9,5 cents, estabilidade 94,9 %; Mo Li Hua `20–35 s` com 40 notas, cobertura 98,4 %, A4 447,54 Hz, desvio 3,6 cents, estabilidade 87,6 % e 2,6 % de saltos de oitava.
 
 ## Estrutura
 
@@ -75,7 +75,9 @@ python -m venv .venv
 | Für Elise (35 s completos) | 127 | 84,3 % (LCS da janela 5–15 s: 25/27) | 6,4 → 3,4 cents | 85,5 % | 5,9 dB |
 | Pink Panther (40 s completos) | 77 | 52,6 % | 12,5 → 9,0 cents | 91,8 % | 4,9 dB |
 | Dizi (6–16 s) | 8 | 78,1 % | 12,1 → 8,7 cents | 97,6 % | 0,3 dB |
-| Mo Li Hua (20–30 s) | 38 | 97,0 % | 29,6 → 5,4 cents | 78,6 % | 5,2 dB |
+| Mo Li Hua (20–35 s, 380–920 Hz + DP) | 40 | 98,4 % | 30,4 → 3,6 cents | 87,6 % | 5,2 dB |
+
+A tabela usa as janelas do notebook. A demo HTML usa `6–21 s` da Dizi (22 notas, estabilidade 94,9 %) porque o trecho validado de `6–16 s` termina em pausa e rende só 8 notas; para o Mo Li Hua a janela é a mesma do notebook (`20–35 s`).
 
 No caso supervisionado de Für Elise, o detector básico de pico/HPS na banda larga acerta 51,9 % do gabarito (LCS) contra 92,6 % do pipeline com preset de piano.
 

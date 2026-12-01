@@ -33376,16 +33376,16 @@
       "musica": "mo_li_hua_guzheng",
       "trecho_s": [
         20.0,
-        30.0
+        35.0
       ],
       "origem": "arquivo local audios_teste/mo_li_hua_guzheng.wav",
-      "a4_estimado_hz": 447.09668748874327,
-      "n_notas": 38,
-      "cobertura_pct": 96.96000000000001,
-      "desvio_440_cents": 29.558456346707633,
-      "desvio_calibrado_cents": 5.424072123601842,
-      "estabilidade_pct": 78.57142857142857,
-      "energia_removida_db": 5.180634052277885
+      "a4_estimado_hz": 447.53593350932283,
+      "n_notas": 40,
+      "cobertura_pct": 98.4,
+      "desvio_440_cents": 30.37125356643191,
+      "desvio_calibrado_cents": 3.605132024917041,
+      "estabilidade_pct": 87.6086956521739,
+      "energia_removida_db": 5.18976227623506
     }
   ],
   "fur_elise_piano_completa": {

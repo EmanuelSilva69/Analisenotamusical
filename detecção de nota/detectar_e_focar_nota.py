@@ -31,6 +31,10 @@ Pipeline
    (fundamental fraca e/ou ataque em 2f muito maior) + refino parabólico.
 4. Rejeição de travamento na borda: máximo local estrito, sem os 2 primeiros
    e os 2 últimos bins da grade.
+4b. Rastreamento contínuo opcional (``--penalidade-salto``): programação
+   dinâmica sobre a saliência normalizada em dB, penalizando saltos grandes em
+   semitons entre quadros ativos consecutivos. Desligado por padrão; ativado no
+   preset do guzheng para não pular entre melodia e acompanhamento.
 5. Limiar adaptativo + gate opcional melodia/graves (``--razao-banda-grave-db``).
 6. Mediana temporal, segmentação que **nunca atravessa quadros inválidos**.
 7. Calibração automática do A4 (``--calibrar-afinacao``; ``--a4-fixo`` desliga).
@@ -41,7 +45,8 @@ Presets (``--perfil auto``)
 ---------------------------
 * ``fur_elise_piano``: 5–15 s, 255–750 Hz, n_win=2048/hop=256, β=2,5, 3 harm.
 * ``pink_panther_sax``: 24–34 s, 255–900 Hz, limiar -18 dB, gate -3 dB.
-* ``mo_li_hua_guzheng``: janela melódica automática, 270–1200 Hz, β=2,0.
+* ``mo_li_hua_guzheng``: janela melódica automática de 15 s, 380–920 Hz,
+  β=1,0, continuidade DP com penalidade de salto 0,45.
 * ``dizi_flute_chinese``: 6–16 s, 400–2000 Hz, sem ênfase de ataque.
 
 Saídas (em ``detecção de nota/<nome_musica>/``)
@@ -89,8 +94,10 @@ Dependências: numpy, scipy, matplotlib (nenhum pacote de áudio neural).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import datetime as dt
+import io
 import json
 import math
 import sys
@@ -160,7 +167,12 @@ PERFIL_PADRAO = {
     "duracao_minima": DURACAO_MINIMA_NOTA,
     "limiar_db": LIMIAR_DB,
     "razao_banda_grave_db": None,
+    "penalidade_salto": 0.0,
     "auto_trecho_melodico": False,
+    "auto_trecho_janela": 10.0,
+    "auto_trecho_passo": 0.5,
+    "auto_trecho_inicio_min": 10.0,
+    "auto_trecho_inicio_max": 38.0,
     "calibrar_afinacao": True,
     "a4_fixo": None,
 }
@@ -208,15 +220,16 @@ PERFIL_PINK = {
     "razao_banda_grave_db": -3.0,
 }
 
-#: Guzheng (Mo Li Hua): janela melódica automática, ressonância tratada como
-#: pedal (ênfase de ataque), banda D4–D6.
+#: Guzheng (Mo Li Hua): a banda 380–920 Hz cobre G4–A5 na afinação real
+#: (A4 ≈ 447 Hz), deixando de fora o acompanhamento D4/E4 e o 3º harmônico
+#: espúrio em B5. A continuidade DP segura o vaivém entre melodia e cordas.
 PERFIL_MOLI = {
     **PERFIL_PADRAO,
     "nome": "mo_li_hua",
     "inicio": None,
     "fim": None,
-    "f_min": 270.0,
-    "f_max": 1200.0,
+    "f_min": 380.0,
+    "f_max": 920.0,
     "n_win": 2048,
     "n_fft": 4096,
     "hop": 256,
@@ -224,11 +237,31 @@ PERFIL_MOLI = {
     "kernel_f": 17,
     "n_harmonicos": 4,
     "alpha": 0.70,
+    "peso_ataque": 1.0,
+    "mediana_quadros": 5,
+    "duracao_minima": 0.12,
+    "limiar_db": -28.0,
+    "penalidade_salto": 0.45,
+    "auto_trecho_melodico": True,
+    "auto_trecho_janela": 15.0,
+    "auto_trecho_passo": 1.0,
+    "auto_trecho_inicio_min": 10.0,
+    "auto_trecho_inicio_max": 38.0,
+}
+
+#: Configuração da rodada anterior (270–1200 Hz, sem DP), usada apenas para a
+#: auditoria "antes vs. depois" do guzheng.
+PERFIL_MOLI_LEGADO = {
+    **PERFIL_MOLI,
+    "inicio": 20.0,
+    "fim": 30.0,
+    "f_min": 270.0,
+    "f_max": 1200.0,
     "peso_ataque": 2.0,
     "mediana_quadros": 3,
     "duracao_minima": 0.10,
-    "limiar_db": -28.0,
-    "auto_trecho_melodico": True,
+    "penalidade_salto": 0.0,
+    "auto_trecho_melodico": False,
 }
 
 #: Dizi: preset já validado; mantém janela longa e nenhuma ênfase de ataque.
@@ -596,6 +629,77 @@ def selecionar_picos(S, voz_superior_db=None):
     return indices
 
 
+def matriz_custo_transicao(grid, penalidade):
+    """Custo de saltar entre dois candidatos da grade, em dB.
+
+    O termo linear em semitons já desencoraja o vaivém; os termos extras
+    encarecem quinta (>= 7 semitons) e oitava (>= 12 semitons), exigindo um
+    ganho real de saliência para trocar de registro.
+    """
+    semitons = 12.0 * np.log2(grid[:, None] / grid[None, :])
+    delta = np.abs(semitons)
+    custo = delta + 2.0 * np.maximum(0.0, delta - 6.5) \
+        + 2.0 * np.maximum(0.0, delta - 11.5)
+    return float(penalidade) * custo
+
+
+def rastrear_continuidade(S_db, ativos, permitidos, grid, penalidade):
+    """Caminho de f0 por programação dinâmica (estilo Viterbi) em numpy puro.
+
+    Só percorre quadros ativos consecutivos; uma pausa encerra o caminho e o
+    próximo trecho recomeça sem herdar o custo anterior. ``permitidos`` já
+    exclui os 2 bins extremos (rejeição de travamento na borda).
+    """
+    n, n_quadros = S_db.shape
+    indices = np.full(n_quadros, -1, dtype=int)
+    if n_quadros == 0 or n < 5:
+        return indices
+
+    transicao = matriz_custo_transicao(grid, penalidade)
+    emissao = np.where(permitidos, S_db, -np.inf)
+    emissao[:, ~np.asarray(ativos, dtype=bool)] = -np.inf
+    arange = np.arange(n)
+    ponteiros = np.full((n_quadros, n), -1, dtype=np.int16)
+
+    custo_anterior = None
+    inicio_trecho = None
+
+    def fechar(fim, custo):
+        if custo is None or inicio_trecho is None:
+            return
+        j = int(np.argmax(custo))
+        for quadro in range(fim, inicio_trecho - 1, -1):
+            indices[quadro] = j
+            if quadro > inicio_trecho:
+                j = int(ponteiros[quadro, j])
+                if j < 0:
+                    break
+
+    for quadro in range(n_quadros):
+        if not ativos[quadro]:
+            if custo_anterior is not None:
+                fechar(quadro - 1, custo_anterior)
+            custo_anterior = None
+            inicio_trecho = None
+            continue
+
+        if custo_anterior is None:
+            inicio_trecho = quadro
+            custo = emissao[:, quadro].copy()
+        else:
+            candidato = custo_anterior[None, :] - transicao
+            melhor_anterior = np.argmax(candidato, axis=1)
+            custo = candidato[arange, melhor_anterior] + emissao[:, quadro]
+            ponteiros[quadro] = melhor_anterior
+
+        custo[~np.isfinite(custo)] = -np.inf
+        custo_anterior = custo
+
+    if custo_anterior is not None:
+        fechar(n_quadros - 1, custo_anterior)
+    return indices
+
+
 def saliencia_harmonica(mag_efetivo, mag_ataque, grid, df, n_harmonicos=None,
                         alpha=None, razao_sub=None, penalidade=None,
                         ataque_ratio=1.5):
@@ -637,7 +741,12 @@ def saliencia_harmonica(mag_efetivo, mag_ataque, grid, df, n_harmonicos=None,
 
 
 def estimar_f0(mag_efetivo, mag_ataque, grid, df, cfg):
-    """Escolhe f0 por quadro, refina por parábola e marca silêncios."""
+    """Escolhe f0 por quadro, refina por parábola e marca silêncios.
+
+    Com ``penalidade_salto`` > 0, a escolha deixa de ser um argmax isolado e
+    passa a ser um caminho contínuo de programação dinâmica sobre os quadros
+    ativos. O default do perfil é 0 (comportamento clássico intacto).
+    """
     limiar_db = float(cfg.get("limiar_db", LIMIAR_DB))
     S = saliencia_harmonica(
         mag_efetivo, mag_ataque, grid, df,
@@ -664,6 +773,16 @@ def estimar_f0(mag_efetivo, mag_ataque, grid, df, cfg):
 
     indices = selecionar_picos(S, cfg.get("voz_superior_db"))
     validas = validas & (indices >= 0)
+
+    penalidade = float(cfg.get("penalidade_salto") or 0.0)
+    if penalidade > 0.0 and grid.size >= 5:
+        S_db = 20.0 * np.log10(S / pico_max + 1e-30)
+        maximo_local = np.zeros_like(S, dtype=bool)
+        maximo_local[2:-2] = ((S[2:-2] > S[1:-3])
+                              & (S[2:-2] > S[3:-1]))
+        indices = rastrear_continuidade(S_db, validas, maximo_local,
+                                        grid, penalidade)
+        validas = indices >= 0
 
     # Interpolação parabólica em log-saliencia (sub-passo da grade).
     logS = np.log(S + 1e-20)
@@ -1301,16 +1420,24 @@ def resolver_trecho(meta, duracao_arquivo, inicio, fim):
     return a, b
 
 
-def escolher_trecho_melodico(sinal, fs, cfg, janela=10.0, inicio_min=10.0,
-                             inicio_max=38.0):
-    """Escolhe a janela de 10 s com maior variedade melódica no registro agudo.
+def escolher_trecho_melodico(sinal, fs, cfg, janela=None, inicio_min=None,
+                             inicio_max=None, passo=None):
+    """Escolhe a janela com melhor equilíbrio entre variedade e estabilidade.
 
     Usa a mesma análise de f0 do pipeline (só que no áudio inteiro) e conta
-    notas distintas e trocas de nota dentro de cada janela candidata. Serve
-    para o guzheng, cuja introdução é um trêmolo único de ~4 s.
+    notas distintas, trocas reais de nota e duração mediana dentro de cada
+    janela candidata. Serve para o guzheng, cuja introdução é um trêmolo único
+    de ~4 s: ali há poucas notas distintas, então a pontuação cai.
     """
     duracao = sinal.size / float(fs)
-    inicio_max = min(float(inicio_max), duracao - janela)
+    janela = float(cfg.get("auto_trecho_janela", 10.0) if janela is None
+                   else janela)
+    inicio_min = float(cfg.get("auto_trecho_inicio_min", 10.0)
+                       if inicio_min is None else inicio_min)
+    inicio_max = float(cfg.get("auto_trecho_inicio_max", 38.0)
+                       if inicio_max is None else inicio_max)
+    passo = float(cfg.get("auto_trecho_passo", 0.5) if passo is None else passo)
+    inicio_max = min(inicio_max, duracao - janela)
     if inicio_max <= inicio_min:
         return None
 
@@ -1343,7 +1470,7 @@ def escolher_trecho_melodico(sinal, fs, cfg, janela=10.0, inicio_min=10.0,
                             hop=hop, fs=fs)
 
     avaliacoes = []
-    for inicio in np.arange(inicio_min, inicio_max + 1e-9, 0.5):
+    for inicio in np.arange(inicio_min, inicio_max + 1e-9, passo):
         fim = inicio + janela
         dentro = sorted(
             (nota for nota in notas
@@ -1354,31 +1481,39 @@ def escolher_trecho_melodico(sinal, fs, cfg, janela=10.0, inicio_min=10.0,
         distintas = len({nota["nota_cifra"] for nota in dentro})
         trocas = sum(1 for a, b in zip(dentro, dentro[1:])
                      if a["nota_cifra"] != b["nota_cifra"])
-        pontuacao = 3.0 * distintas + 1.0 * trocas + 0.1 * len(dentro)
+        duracoes = [nota["duracao"] for nota in dentro]
+        mediana_duracao = float(np.median(duracoes))
+        fracao_estavel = float(np.mean(np.asarray(duracoes) >= 0.18))
+        # Variedade manda; estabilidade desempata contra trêmolo e arpejo
+        # parado (notas longas e sem trocas reais).
+        pontuacao = (3.0 * distintas + 1.0 * trocas + 0.1 * len(dentro)
+                     + 2.0 * mediana_duracao + 1.5 * fracao_estavel)
         avaliacoes.append((pontuacao, float(inicio), float(fim),
-                           distintas, trocas, len(dentro)))
+                           distintas, trocas, len(dentro), mediana_duracao))
 
     if not avaliacoes:
         return None
 
     avaliacoes.sort(key=lambda item: item[0], reverse=True)
-    melhor = avaliacoes[0]
-    proximos = [item for item in avaliacoes
-                if item[0] >= 0.95 * melhor[0]]
-    escolhido = min(proximos, key=lambda item: abs(item[1] - 12.0))
+    escolhido = avaliacoes[0]
 
     print(f"[trecho] janela melódica escolhida: {escolhido[1]:.1f}–"
           f"{escolhido[2]:.1f} s ({escolhido[3]} notas distintas, "
-          f"{escolhido[4]} trocas)")
-    for item in avaliacoes[:3]:
+          f"{escolhido[4]} trocas, mediana {escolhido[6]:.2f} s)")
+    for item in avaliacoes[:5]:
         print(f"         {item[1]:5.1f}–{item[2]:5.1f} s | "
               f"score {item[0]:6.1f} | distintas {item[3]} | "
-              f"trocas {item[4]}")
+              f"trocas {item[4]} | notas {item[5]} | "
+              f"mediana {item[6]:.2f} s")
     return escolhido[1], escolhido[2]
 
 
-def processar(nome, caminho_audio, meta, cfg, nome_saida=None):
-    """Roda todo o pipeline e grava as saídas de uma música."""
+def processar(nome, caminho_audio, meta, cfg, nome_saida=None, gravar=True):
+    """Roda todo o pipeline e, por padrão, grava as saídas da música.
+
+    ``gravar=False`` é usado pela auditoria antes/depois: calcula tudo sem
+    tocar nas pastas de saída.
+    """
     print("\n" + "=" * 88)
     print(f"MÚSICA: {nome}")
     if meta.get("titulo_video"):
@@ -1516,13 +1651,15 @@ def processar(nome, caminho_audio, meta, cfg, nome_saida=None):
 
     # 7) Saídas
     pasta = DIR_MODULO / (nome_saida or nome)
-    pasta.mkdir(parents=True, exist_ok=True)
+    if gravar:
+        pasta.mkdir(parents=True, exist_ok=True)
 
-    salvar_wav(pasta / "01_original.wav", trecho, fs=fs)
-    salvar_wav(pasta / "02_nota_isolada.wav", isolada, fs=fs)
-    salvar_wav(pasta / "03_nota_em_foco.wav", foco, fs=fs)
-    salvar_wav(pasta / "04_notas_detectadas_sintese.wav", sintese, fs=fs)
-    salvar_estereo(pasta / "05_verificacao_estereo.wav", trecho, sintese, fs=fs)
+        salvar_wav(pasta / "01_original.wav", trecho, fs=fs)
+        salvar_wav(pasta / "02_nota_isolada.wav", isolada, fs=fs)
+        salvar_wav(pasta / "03_nota_em_foco.wav", foco, fs=fs)
+        salvar_wav(pasta / "04_notas_detectadas_sintese.wav", sintese, fs=fs)
+        salvar_estereo(pasta / "05_verificacao_estereo.wav", trecho, sintese,
+                       fs=fs)
 
     info = {
         "musica": nome,
@@ -1547,9 +1684,10 @@ def processar(nome, caminho_audio, meta, cfg, nome_saida=None):
     if nome == "fur_elise_piano":
         validacao = comparar_com_esperado(notas, ESPERADO_FUR_ELISE)
         texto_relatorio += "\n\n" + "\n".join(linhas_validacao(validacao))
-    (pasta / "sequencia_notas.txt").write_text(
-        texto_relatorio, encoding="utf-8")
-    salvar_csv(pasta / "sequencia_notas.csv", notas)
+    if gravar:
+        (pasta / "sequencia_notas.txt").write_text(
+            texto_relatorio, encoding="utf-8")
+        salvar_csv(pasta / "sequencia_notas.csv", notas)
 
     curva_f0 = [
         {"t_s": round(float(t[k]), 4),
@@ -1584,6 +1722,7 @@ def processar(nome, caminho_audio, meta, cfg, nome_saida=None):
             "penalidade_subharmonico": cfg["penalidade_sub"],
             "ataque_ratio": cfg["ataque_ratio"],
             "voz_superior_db": cfg["voz_superior_db"],
+            "penalidade_salto_db": float(cfg.get("penalidade_salto") or 0.0),
             "resolucao_cents": RESOLUCAO_CENTS,
             "limiar_db": cfg["limiar_db"],
             "mediana_quadros": cfg["mediana_quadros"],
@@ -1599,13 +1738,14 @@ def processar(nome, caminho_audio, meta, cfg, nome_saida=None):
     }
     if validacao is not None:
         dados_json["validacao"] = validacao
-    (pasta / "notas_detectadas.json").write_text(
-        json.dumps(json_seguro(dados_json), ensure_ascii=False, indent=2),
-        encoding="utf-8")
+    if gravar:
+        (pasta / "notas_detectadas.json").write_text(
+            json.dumps(json_seguro(dados_json), ensure_ascii=False, indent=2),
+            encoding="utf-8")
 
-    plotar_painel(pasta / "painel_deteccao.png", nome, trecho, isolada, f, t,
-                  Zxx, f0, validas, notas, duracao, f_min, f_max, resumo,
-                  cfg, fs=fs)
+        plotar_painel(pasta / "painel_deteccao.png", nome, trecho, isolada, f,
+                      t, Zxx, f0, validas, notas, duracao, f_min, f_max,
+                      resumo, cfg, fs=fs)
 
     print(f"[stft] {len(t)} quadros | f0 válido em "
           f"{100.0 * validas.mean():.1f}% | {len(notas)} notas")
@@ -1676,6 +1816,11 @@ def montar_parser():
                         help="número de harmônicos somados (padrão do perfil)")
     parser.add_argument("--peso-ataque", type=float, default=None,
                         help="beta da ênfase de ataque (0 desliga; padrão do perfil)")
+    parser.add_argument("--penalidade-salto", type=float, default=None,
+                        help="peso (dB/semitom) da continuidade DP; 0 desliga "
+                             "(padrão do perfil; guzheng usa 0,45)")
+    parser.add_argument("--sem-comparacao", action="store_true",
+                        help="não reexecuta a auditoria antes/depois do guzheng")
     parser.add_argument("--n-win", type=int, default=None,
                         help="tamanho da janela da STFT (padrão do perfil)")
     parser.add_argument("--n-fft", type=int, default=None,
@@ -1733,6 +1878,7 @@ def perfil_musica(nome, args):
         "voz_superior_db": args.voz_superior_db,
         "ataque_ratio": args.ataque_ratio,
         "razao_banda_grave_db": args.razao_banda_grave_db,
+        "penalidade_salto": args.penalidade_salto,
     }
     for chave, valor in overrides.items():
         if valor is not None:
@@ -1744,6 +1890,62 @@ def perfil_musica(nome, args):
     if args.calibrar_afinacao is False:
         cfg["calibrar_afinacao"] = False
     return cfg
+
+
+def metricas_saltos(notas):
+    """Fração das transições com |Δmidi| >= 7 e >= 12, e o salto máximo."""
+    midis = np.asarray([nota["midi"] for nota in notas], dtype=float)
+    if midis.size < 2:
+        return 0.0, 0.0, 0
+    delta = np.abs(np.diff(midis))
+    return (100.0 * float(np.mean(delta >= 7.0)),
+            100.0 * float(np.mean(delta >= 12.0)),
+            int(delta.max()))
+
+
+def imprimir_comparacao_mo_li(antes, depois):
+    """Tabela antes/depois da auditoria do guzheng."""
+    saltos_antes = metricas_saltos(antes["notas"])
+    saltos_depois = metricas_saltos(depois["notas"])
+
+    def linha(rotulo, valor_antes, valor_depois):
+        return [rotulo, valor_antes, valor_depois]
+
+    resumo_antes = antes["resumo"]
+    resumo_depois = depois["resumo"]
+    print("\n" + "=" * 88)
+    print("AUDITORIA MO LI HUA: ANTES vs. DEPOIS")
+    print("=" * 88)
+    imprimir_tabela(
+        ["métrica", "antes (270–1200 Hz)", "depois (380–920 Hz + DP)"],
+        [
+            linha("trecho (s)",
+                  f"{antes['inicio']:.1f}–{antes['fim']:.1f}",
+                  f"{depois['inicio']:.1f}–{depois['fim']:.1f}"),
+            linha("total de notas", resumo_antes["n_notas"],
+                  resumo_depois["n_notas"]),
+            linha("estabilidade (%)",
+                  fmt(resumo_antes["estabilidade_pct"], 1),
+                  fmt(resumo_depois["estabilidade_pct"], 1)),
+            linha("saltos >= 7 semitons (%)",
+                  fmt(saltos_antes[0], 1), fmt(saltos_depois[0], 1)),
+            linha("saltos >= 12 semitons (%)",
+                  fmt(saltos_antes[1], 1), fmt(saltos_depois[1], 1)),
+            linha("salto máximo (semitons)", saltos_antes[2],
+                  saltos_depois[2]),
+            linha("fração de energia na nota (%)",
+                  fmt(resumo_antes["fracao_energia_nota_pct"], 1),
+                  fmt(resumo_depois["fracao_energia_nota_pct"], 1)),
+            linha("desvio calibrado (cents)",
+                  fmt(resumo_antes["desvio_medio_abs_cents"], 2),
+                  fmt(resumo_depois["desvio_medio_abs_cents"], 2)),
+            linha("A4 estimado (Hz)",
+                  fmt(resumo_antes["a4_estimado_hz"], 2),
+                  fmt(resumo_depois["a4_estimado_hz"], 2)),
+        ],
+    )
+    print("\nSequência depois:")
+    print("  " + " -> ".join(depois["sequencia_cifras"]))
 
 
 def main(argv=None):
@@ -1856,6 +2058,20 @@ def main(argv=None):
             print()
             for linha in linhas_validacao(r["validacao"]):
                 print(linha)
+
+    if not args.sem_comparacao:
+        alvo = next((r for r in resultados
+                     if r["musica"] == "mo_li_hua_guzheng"), None)
+        if alvo is not None:
+            meta_moli = musicas_meta.get("mo_li_hua_guzheng", {})
+            caminho_moli = RAIZ / meta_moli.get(
+                "arquivo", "audios_teste/mo_li_hua_guzheng.wav")
+            if caminho_moli.exists():
+                with contextlib.redirect_stdout(io.StringIO()):
+                    antes = processar("mo_li_hua_guzheng", caminho_moli,
+                                      meta_moli, dict(PERFIL_MOLI_LEGADO),
+                                      gravar=False)
+                imprimir_comparacao_mo_li(antes, alvo)
 
     # Consistência interna (não substitui escuta/partitura).
     def consistencia(r):
