@@ -23,11 +23,25 @@ Roteiro: parâmetros globais e conferência da TDF de 8 pontos → funções de 
 
 Os WAVs são carregados de `audios_teste/`; quando ausentes (por exemplo, no Colab), o notebook baixa a cópia raw deste repositório (`main/audios_teste/<nome>.wav`) e, em último caso, gera um sinal sintético avisando que as métricas não representam a gravação.
 
+## Demo interativa
+
+[`demo_notas_melodia.html`](demo_notas_melodia.html) — arquivo único de 1,1 MB, sem dependências: abre com duplo clique e toca o próprio trecho analisado (áudio embutido em base64). O cursor acompanha o áudio sobre o espectrograma, o piano roll acende cada nota detectada, o pente harmônico `h·f0` mostra a máscara que isola a melodia e a barra de leitura exibe nota, frequência e desvio em cents. Há alternância entre **áudio original** e **síntese das notas**, seleção de faixa (Für Elise / Pink Panther) e navegação por clique, barra de progresso, chips de nota e teclado (espaço, setas).
+
+Para regerar depois de mexer no catálogo ou nos WAVs:
+
+```bash
+.venv/Scripts/python.exe gerar_demo_html.py
+```
+
+O gerador lê `resultados_p3.json` (notas, métricas, validação) e os WAVs de `audios_teste/`, recalcula o espectrograma de imagem e injeta tudo no template `demo_notas_template.html`.
+
 ## Estrutura
 
 | Caminho | Conteúdo |
 | :--- | :--- |
 | `P3_Equipe4_NotasMelodia.ipynb` | notebook principal (autocontido) |
+| `demo_notas_melodia.html` | demo interativa autocontida (espectrograma animado, piano roll, máscara, áudio) |
+| `demo_notas_template.html` + `gerar_demo_html.py` | template e gerador da demo |
 | `audios_teste/` | WAVs de 16 kHz usados no notebook, catálogo de metadados e stems do experimento de separação |
 | `figuras_p3/` | figuras exportadas a 300 dpi |
 | `resultados_p3.json` | exportação consolidada (metadados, métricas, notas, curvas `f0`, espectrogramas decimados) |

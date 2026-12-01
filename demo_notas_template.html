@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melodia processada — espectrograma, notas e máscara (Equipe 4 · PDS)</title>
+<style>
+:root{
+  --bg:#0e1116; --painel:#151b23; --borda:#232c39; --texto:#e8edf3;
+  --fraco:#96a3b3; --acento:#5aa9ff; --acento-fraco:rgba(90,169,255,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 20px 40px}
+main{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header h1{font-size:21px;font-weight:500;margin:0 0 6px;line-height:1.3}
+header p{margin:0;color:var(--fraco);font-size:13px;line-height:1.55}
+.abas{display:flex;gap:8px;flex-wrap:wrap}
+.aba{appearance:none;border:1px solid var(--borda);background:transparent;color:var(--fraco);padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+.aba[aria-selected="true"]{border-color:var(--acento);color:var(--texto);background:var(--acento-fraco)}
+.aba:focus-visible,button:focus-visible,canvas:focus-visible,[role="slider"]:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--borda);border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin:0}
+.resumo div{background:var(--painel);padding:9px 12px}
+.resumo dt{font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--fraco);margin:0 0 3px}
+.resumo dd{margin:0;font-size:15px;font-variant-numeric:tabular-nums}
+figure{margin:0;background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:10px 12px 8px}
+figcaption{color:var(--fraco);font-size:11.5px;line-height:1.5;margin-top:7px}
+canvas{display:block;width:100%;height:260px;border-radius:6px;cursor:crosshair;touch-action:manipulation}
+#pianoroll{height:200px;cursor:pointer}
+.transporte{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:10px 12px}
+button.botao{appearance:none;font-family:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--borda);background:#1b232e;color:var(--texto);cursor:pointer}
+button.primario{background:var(--acento);border-color:var(--acento);color:#08111d;font-weight:500;min-width:92px}
+.tempo{font-variant-numeric:tabular-nums;color:var(--fraco);font-size:12.5px;min-width:118px}
+.barra{flex:1;min-width:120px;height:26px;display:flex;align-items:center;cursor:pointer}
+.barra>span{display:block;height:4px;width:100%;border-radius:2px;background:#26303d;position:relative}
+.barra i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--acento);border-radius:2px}
+.seg{display:flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;font-family:inherit;font-size:12.5px;padding:7px 11px;border:0;background:transparent;color:var(--fraco);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--acento-fraco);color:var(--texto)}
+.leitura{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:11px 14px;min-height:62px}
+.leitura .cifra{font-size:28px;font-weight:500;min-width:62px;letter-spacing:.01em}
+.leitura .detalhe{color:var(--fraco);font-size:13px;font-variant-numeric:tabular-nums}
+.leitura .cents{font-size:12.5px;color:var(--texto);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.chip{appearance:none;font-family:inherit;font-size:12px;padding:5px 9px;border-radius:6px;border:1px solid var(--borda);background:#1b232e;color:var(--fraco);cursor:pointer;white-space:nowrap}
+.chip[data-ativo="1"]{border-color:var(--acento);color:var(--texto);background:var(--acento-fraco)}
+.legenda{color:var(--fraco);font-size:11.5px;line-height:1.6;margin:0}
+.legenda b{color:#cfd8e3;font-weight:500}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:#cfd8e3}
+.aviso{color:#ffcf8a;font-size:12px;margin:0}
+@media (max-width:640px){canvas{height:220px}#pianoroll{height:170px}.leitura .cifra{font-size:23px}body{padding:18px 14px 32px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Melodia processada: espectrograma, notas detectadas e máscara harmônica</h1>
+    <p>Equipe 4 · Processamento Digital de Sinais (EECP0018) · UFMA · tema 8 — <em>notas de uma melodia curta</em>.
+    O áudio é o próprio trecho analisado; as notas, a curva <code>f0</code> e as métricas vêm do detector da seção 4.6 do notebook.</p>
+  </header>
+
+  <div class="abas" role="tablist" aria-label="Faixa analisada" id="abas"></div>
+
+  <dl class="resumo" id="resumo"></dl>
+
+  <figure>
+    <canvas id="espectro" aria-label="Espectrograma do trecho com o instante atual" tabindex="0"></canvas>
+    <figcaption id="legenda-espectro"></figcaption>
+  </figure>
+
+  <figure>
+    <canvas id="pianoroll" aria-label="Piano roll das notas detectadas" tabindex="0"></canvas>
+    <figcaption>Piano roll das notas aplicadas: cada barra é uma nota (tempo × altura MIDI) e a linha fina é a curva <code>f0</code> detectada. Clique para posicionar o áudio; espaço toca/pausa.</figcaption>
+  </figure>
+
+  <div class="transporte">
+    <button class="botao primario" id="btn-play">Tocar</button>
+    <button class="botao" id="btn-inicio">Início</button>
+    <div class="barra" id="barra" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuenow="0" aria-valuemax="10"><span><i id="progresso"></i></span></div>
+    <span class="tempo" id="tempo">0,00 / 10,00 s</span>
+    <div class="seg" role="group" aria-label="Fonte de áudio">
+      <button id="modo-original" aria-pressed="true">Áudio original</button>
+      <button id="modo-sintese" aria-pressed="false">Síntese das notas</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fraco)">
+      <input type="checkbox" id="chk-mascara" checked> máscara harmônica
+    </label>
+  </div>
+
+  <div class="leitura" aria-live="off">
+    <span class="cifra" id="cifra">—</span>
+    <span class="detalhe" id="detalhe">pausa</span>
+    <span class="cents" id="cents"></span>
+  </div>
+
+  <div class="chips" id="chips" aria-label="Sequência detectada"></div>
+
+  <p class="legenda" id="legenda-geral"></p>
+  <p class="aviso" id="aviso" hidden></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const DADOS = __DADOS__;
+
+  const PALETA = (() => {
+    const paradas = [[0,[8,10,18]],[0.20,[22,42,92]],[0.42,[10,100,130]],
+                     [0.62,[62,156,100]],[0.80,[212,184,64]],[1,[252,248,220]]];
+    const lut = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const u = i / 255;
+      let a = paradas[0], b = paradas[paradas.length - 1];
+      for (let k = 0; k < paradas.length - 1; k++) {
+        if (u >= paradas[k][0] && u <= paradas[k + 1][0]) { a = paradas[k]; b = paradas[k + 1]; break; }
+      }
+      const w = (u - a[0]) / Math.max(1e-9, b[0] - a[0]);
+      for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[1][c] + (b[1][c] - a[1][c]) * w;
+    }
+    return lut;
+  })();
+
+  const PAD = { l: 46, r: 12, t: 12, b: 26 };
+  const estado = { caso: 0, modo: 'original', mascara: true };
+  const cacheBits = new Map();
+  const cacheAudio = new Map();
+  let ctx = null, fonte = null, tocando = false, inicioCtx = 0, deslocamento = 0, sujo = true;
+  let indiceChip = -1;
+
+  const el = (id) => document.getElementById(id);
+  const cvEsp = el('espectro');
+  const cvRoll = el('pianoroll');
+  const gEsp = cvEsp.getContext('2d');
+  const gRoll = cvRoll.getContext('2d');
+
+  const fmt = (v, casas = 2) => Number(v).toFixed(casas).replace('.', ',');
+  const caso = () => DADOS.casos[estado.caso];
+
+  function b64bytes(txt) {
+    const bin = atob(txt);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function aviso(msg) {
+    const p = el('aviso');
+    p.textContent = msg;
+    p.hidden = !msg;
+  }
+
+  // ---------------------------------------------------------------- desenho
+  function ajustar(cv, g) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(cv.clientWidth * dpr));
+    const h = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: cv.clientWidth, h: cv.clientHeight };
+  }
+
+  function areaDe(dim) {
+    return { x: PAD.l, y: PAD.t, w: Math.max(10, dim.w - PAD.l - PAD.r),
+             h: Math.max(10, dim.h - PAD.t - PAD.b) };
+  }
+
+  function bitmap(c) {
+    if (cacheBits.has(c.nome)) return cacheBits.get(c.nome);
+    const e = c.espectro;
+    const bytes = b64bytes(e.b64);
+    const img = new ImageData(e.frames, e.bins);
+    const d = img.data;
+    for (let y = 0; y < e.bins; y++) {
+      const linha = (e.bins - 1 - y) * e.frames;
+      let o = y * e.frames * 4;
+      for (let x = 0; x < e.frames; x++) {
+        const p = bytes[linha + x] * 3;
+        d[o] = PALETA[p]; d[o + 1] = PALETA[p + 1]; d[o + 2] = PALETA[p + 2]; d[o + 3] = 255;
+        o += 4;
+      }
+    }
+    const tela = document.createElement('canvas');
+    tela.width = e.frames; tela.height = e.bins;
+    tela.getContext('2d').putImageData(img, 0, 0);
+    cacheBits.set(c.nome, tela);
+    return tela;
+  }
+
+  function notaEm(t) {
+    const notas = caso().notas;
+    for (let i = 0; i < notas.length; i++) {
+      const n = notas[i];
+      if (t >= n.t0 - 1e-9 && t < n.t1 - 1e-9) return n;
+    }
+    return null;
+  }
+
+  function arredondar(g, x, y, w, h, r) {
+    const raio = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + raio, y);
+    g.lineTo(x + w - raio, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + raio);
+    g.lineTo(x + w, y + h - raio);
+    g.quadraticCurveTo(x + w, y + h, x + w - raio, y + h);
+    g.lineTo(x + raio, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - raio);
+    g.lineTo(x, y + raio);
+    g.quadraticCurveTo(x, y, x + raio, y);
+    g.closePath();
+  }
+
+  function cursor(g, area, c, t) {
+    const xx = Math.round(area.x + (t / c.duracao) * area.w) + 0.5;
+    g.strokeStyle = 'rgba(255,255,255,.8)';
+    g.lineWidth = 1.3;
+    g.beginPath(); g.moveTo(xx, area.y); g.lineTo(xx, area.y + area.h); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    g.beginPath(); g.arc(xx, area.y, 2.4, 0, Math.PI * 2); g.fill();
+  }
+
+  function desenharEspectro(t) {
+    const c = caso();
+    const dim = ajustar(cvEsp, gEsp);
+    const g = gEsp;
+    const area = areaDe(dim);
+    const e = c.espectro;
+    const xT = (tt) => area.x + (tt / c.duracao) * area.w;
+    const yF = (f) => area.y + (1 - (f - e.f_lo) / (e.f_hi - e.f_lo)) * area.h;
+
+    g.clearRect(0, 0, dim.w, dim.h);
+    g.fillStyle = '#0b0e13';
+    g.fillRect(area.x, area.y, area.w, area.h);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(bitmap(c), area.x, area.y, area.w, area.h);
+
+    g.font = '11px ui-monospace, Consolas, monospace';
+
+    // banda analisada
+    g.save();
+    g.setLineDash([5, 4]);
+    g.strokeStyle = 'rgba(255,255,255,.55)';
+    g.lineWidth = 1;
+    for (const f of c.banda) {
+      const yy = Math.round(yF(f)) + 0.5;
+      if (yy < area.y || yy > area.y + area.h) continue;
+      g.beginPath(); g.moveTo(area.x, yy); g.lineTo(area.x + area.w, yy); g.stroke();
+    }
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.72)';
+    g.textAlign = 'left';
+    const yRotulo = Math.max(area.y + 11, yF(c.banda[1]) - 7);
+    g.fillText('banda ' + Math.round(c.banda[0]) + '–' + Math.round(c.banda[1]) + ' Hz', area.x + 6, yRotulo);
+
+    // eixos
+    g.fillStyle = '#96a3b3';
+    g.textAlign = 'right';
+    const passoF = e.f_hi > 2000 ? 500 : 400;
+    for (let f = 0; f <= e.f_hi + 1; f += passoF) {
+      const yy = yF(f);
+      if (yy < area.y - 1 || yy > area.y + area.h + 1) continue;
+      g.fillText(String(f), area.x - 6, yy + 4);
+    }
+    g.textAlign = 'center';
+    const passoT = c.duracao > 12 ? 2 : 1;
+    for (let s = 0; s <= Math.floor(c.duracao); s += passoT) {
+      g.fillText(s + 's', xT(s), area.y + area.h + 15);
+    }
+
+    // máscara harmônica: pente h*f0 que acompanha a melodia
+    const n = notaEm(t);
+    if (estado.mascara) {
+      for (let h = c.harmonicos; h >= 1; h--) {
+        g.strokeStyle = h === 1 ? 'rgba(205,234,255,.8)' : 'rgba(160,210,250,.42)';
+        g.lineWidth = h === 1 ? 1.5 : 1;
+        g.beginPath();
+        let aberto = false, antes = -1;
+        for (let i = 0; i < c.f0.length; i++) {
+          const tt = c.f0[i][0], fy = c.f0[i][1] * h;
+          if (fy > e.f_hi || tt - antes > 0.08) aberto = false;
+          antes = tt;
+          if (fy > e.f_hi) continue;
+          const px = xT(tt), py = yF(fy);
+          if (py < area.y || py > area.y + area.h) { aberto = false; continue; }
+          if (!aberto) { g.moveTo(px, py); aberto = true; } else { g.lineTo(px, py); }
+        }
+        g.stroke();
+      }
+      if (n) {
+        const xa = xT(n.t0);
+        const xb = xT(n.t1);
+        g.fillStyle = 'rgba(90,169,255,.16)';
+        g.fillRect(xa, area.y, Math.max(2, xb - xa), area.h);
+        for (let h = c.harmonicos; h >= 1; h--) {
+          const fy = n.f * h;
+          if (fy > e.f_hi) continue;
+          const yy = Math.round(yF(fy)) + 0.5;
+          if (yy < area.y || yy > area.y + area.h) continue;
+          g.setLineDash(h === 1 ? [] : [3, 3]);
+          g.strokeStyle = h === 1 ? 'rgba(255,255,255,.95)' : 'rgba(186,224,255,.55)';
+          g.lineWidth = h === 1 ? 1.6 : 1;
+          g.beginPath(); g.moveTo(xa, yy); g.lineTo(xb, yy); g.stroke();
+        }
+        g.setLineDash([]);
+        const ym = yF(n.f);
+        g.strokeStyle = 'rgba(255,255,255,.95)';
+        g.lineWidth = 1;
+        g.strokeRect(Math.round(xT(t)) - 4.5, Math.round(ym) - 4.5, 9, 9);
+      }
+    }
+
+    cursor(g, area, c, t);
+  }
+
+  function desenharRoll(t) {
+    const c = caso();
+    const dim = ajustar(cvRoll, gRoll);
+    const g = gRoll;
+    const area = areaDe(dim);
+    const xT = (tt) => area.x + (tt / c.duracao) * area.w;
+    const mMin = c.midi[0], mMax = c.midi[1];
+    const yM = (m) => area.y + (1 - (m - mMin) / (mMax - mMin)) * area.h;
+
+    g.clearRect(0, 0, dim.w, dim.h);
+    g.fillStyle = '#0b0e13';
+    g.fillRect(area.x, area.y, area.w, area.h);
+
+    // grade: segundos (vertical) e oitavas (horizontal)
+    g.strokeStyle = 'rgba(255,255,255,.05)';
+    g.lineWidth = 1;
+    for (let s = 1; s <= Math.floor(c.duracao); s++) {
+      const xx = Math.round(xT(s)) + 0.5;
+      g.beginPath(); g.moveTo(xx, area.y); g.lineTo(xx, area.y + area.h); g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,255,255,.09)';
+    g.fillStyle = '#96a3b3';
+    g.font = '11px ui-monospace, Consolas, monospace';
+    g.textAlign = 'right';
+    for (let m = Math.ceil(mMin / 12) * 12; m <= mMax; m += 12) {
+      const yy = Math.round(yM(m)) + 0.5;
+      if (yy < area.y || yy > area.y + area.h) continue;
+      g.beginPath(); g.moveTo(area.x, yy); g.lineTo(area.x + area.w, yy); g.stroke();
+      g.fillText('C' + (m / 12 - 1), area.x - 6, yy + 4);
+    }
+
+    // curva f0 (quebrada nas pausas)
+    g.strokeStyle = 'rgba(196,216,241,.62)';
+    g.lineWidth = 1.1;
+    g.beginPath();
+    let iniciado = false;
+    let anterior = -1;
+    for (let i = 0; i < c.f0.length; i++) {
+      const tt = c.f0[i][0], ff = c.f0[i][1];
+      const m = 69 + 12 * Math.log2(ff / 440);
+      if (m < mMin - 4 || m > mMax + 4 || tt - anterior > 0.08) iniciado = false;
+      anterior = tt;
+      const px = xT(tt), py = yM(m);
+      if (!iniciado) { g.moveTo(px, py); iniciado = true; } else { g.lineTo(px, py); }
+    }
+    g.stroke();
+
+    const ativa = notaEm(t);
+    const altura = Math.max(3, (area.h / (mMax - mMin)) * 0.62);
+    g.font = '10px ui-monospace, Consolas, monospace';
+
+    for (let i = 0; i < c.notas.length; i++) {
+      const n = c.notas[i];
+      const x1 = xT(n.t0);
+      const x2 = Math.max(x1 + 1.5, xT(n.t1));
+      const yy = yM(n.midi) - altura / 2;
+      const passada = n.t1 <= t + 1e-9;
+      g.fillStyle = n === ativa ? '#9fd0ff'
+                   : passada ? 'rgba(122,182,240,.55)' : 'rgba(122,182,240,.26)';
+      arredondar(g, x1, yy, x2 - x1, altura, 2);
+      g.fill();
+      g.strokeStyle = n === ativa ? 'rgba(255,255,255,.95)' : 'rgba(150,200,245,.45)';
+      g.lineWidth = 1;
+      arredondar(g, x1 + 0.5, yy + 0.5, Math.max(1, x2 - x1 - 1), altura - 1, 2);
+      g.stroke();
+      if (x2 - x1 > 24) {
+        g.fillStyle = n === ativa ? '#0b1622' : 'rgba(238,243,249,.92)';
+        g.textAlign = 'center';
+        g.fillText(n.cifra, (x1 + x2) / 2, yy + altura / 2 + 3.5, x2 - x1 - 4);
+      }
+    }
+
+    cursor(g, area, c, t);
+  }
+
+  // ---------------------------------------------------------------- áudio
+  function posicao() {
+    if (!tocando || !ctx) return deslocamento;
+    return Math.min(caso().duracao, deslocamento + (ctx.currentTime - inicioCtx));
+  }
+
+  function pararFonte() {
+    if (!fonte) return;
+    fonte.onended = null;
+    try { fonte.stop(); } catch (err) { /* já parado */ }
+    try { fonte.disconnect(); } catch (err) { /* já desconectado */ }
+    fonte = null;
+  }
+
+  async function garantirCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('Web Audio não disponível');
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') await ctx.resume();
+    return ctx;
+  }
+
+  async function sintetizar(c) {
+    const sr = ctx.sampleRate;
+    const off = new OfflineAudioContext(1, Math.ceil(c.duracao * sr), sr);
+    for (const n of c.notas) {
+      const dur = n.t1 - n.t0;
+      if (dur < 0.012) continue;
+      const at = Math.min(0.015, dur / 3);
+      const g = off.createGain();
+      g.gain.setValueAtTime(0, n.t0);
+      g.gain.linearRampToValueAtTime(0.07, n.t0 + at);
+      g.gain.setValueAtTime(0.07, n.t1 - at);
+      g.gain.linearRampToValueAtTime(0, n.t1);
+      g.connect(off.destination);
+
+      const o1 = off.createOscillator();
+      o1.frequency.value = n.f;
+      o1.connect(g);
+
+      const g2 = off.createGain();
+      g2.gain.value = 0.3;
+      const o2 = off.createOscillator();
+      o2.frequency.value = 2 * n.f;
+      o2.connect(g2);
+      g2.connect(g);
+
+      o1.start(n.t0); o1.stop(n.t1);
+      o2.start(n.t0); o2.stop(n.t1);
+    }
+    return off.startRendering();
+  }
+
+  async function bufferAtual() {
+    const c = caso();
+    const chave = c.nome + '|' + estado.modo;
+    if (cacheAudio.has(chave)) return cacheAudio.get(chave);
+    let buf;
+    if (estado.modo === 'original') {
+      buf = await ctx.decodeAudioData(b64bytes(c.audio_b64).buffer);
+    } else {
+      buf = await sintetizar(c);
+    }
+    cacheAudio.set(chave, buf);
+    return buf;
+  }
+
+  async function tocar() {
+    try {
+      await garantirCtx();
+      const c = caso();
+      if (deslocamento >= c.duracao - 0.01) deslocamento = 0;
+      const buf = await bufferAtual();
+      pararFonte();
+      fonte = ctx.createBufferSource();
+      fonte.buffer = buf;
+      fonte.connect(ctx.destination);
+      fonte.start(0, Math.min(deslocamento, Math.max(0, buf.duration - 0.02)));
+      inicioCtx = ctx.currentTime;
+      tocando = true;
+      sujo = true;
+      el('btn-play').textContent = 'Pausar';
+      aviso('');
+    } catch (err) {
+      aviso('Não foi possível iniciar o áudio: ' + err.message);
+    }
+  }
+
+  function pausar() {
+    if (!tocando) return;
+    const t = posicao();
+    tocando = false;
+    pararFonte();
+    deslocamento = Math.min(t, caso().duracao);
+    sujo = true;
+    el('btn-play').textContent = 'Tocar';
+  }
+
+  function buscar(t) {
+    const c = caso();
+    const alvo = Math.max(0, Math.min(c.duracao, t));
+    const estava = tocando;
+    if (estava) { tocando = false; pararFonte(); }
+    deslocamento = alvo;
+    sujo = true;
+    if (estava) { void tocar(); }
+    else {
+      atualizarTempo(alvo);
+      atualizarLeitura(alvo);
+      desenharEspectro(alvo);
+      desenharRoll(alvo);
+    }
+  }
+
+  async function trocarModo(modo) {
+    if (estado.modo === modo) return;
+    const estava = tocando;
+    const t = posicao();
+    if (estava) { tocando = false; pararFonte(); }
+    estado.modo = modo;
+    deslocamento = Math.min(t, caso().duracao);
+    el('modo-original').setAttribute('aria-pressed', String(modo === 'original'));
+    el('modo-sintese').setAttribute('aria-pressed', String(modo === 'sintese'));
+    sujo = true;
+    if (estava) { void tocar(); }
+    else { atualizarTempo(deslocamento); }
+  }
+
+  // ---------------------------------------------------------------- interface
+  function montarResumo() {
+    const c = caso();
+    const m = c.metricas;
+    const itens = [
+      ['A4 estimado', c.a4.toFixed(2) + ' Hz'],
+      ['Notas', String(m.n_notas)],
+      ['Cobertura', fmt(m.cobertura_pct, 1) + ' %'],
+      ['Desvio calibrado', fmt(m.desvio_calib, 1) + ' cents'],
+    ];
+    if (c.validacao) {
+      itens.push(['Gabarito (LCS)', fmt(c.validacao.percentual, 1) + ' % · '
+                  + c.validacao.recuperadas + '/' + c.validacao.total_esperado]);
+    } else {
+      itens.push(['Estabilidade', fmt(m.estabilidade, 1) + ' %']);
+    }
+    itens.push(['Energia removida', fmt(m.energia_db, 1) + ' dB']);
+    el('resumo').innerHTML = itens.map(([rotulo, valor]) =>
+      '<div><dt>' + rotulo + '</dt><dd>' + valor + '</dd></div>').join('');
+    el('legenda-espectro').innerHTML = c.legenda_espectro;
+    el('legenda-geral').innerHTML = c.legenda_geral;
+    el('barra').setAttribute('aria-valuemax', String(c.duracao));
+  }
+
+  function montarChips() {
+    const c = caso();
+    const box = el('chips');
+    box.innerHTML = '';
+    c.notas.forEach((n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = n.cifra;
+      b.title = n.cifra + ' (' + n.pt + ') · ' + fmt(n.t0, 2) + '–' + fmt(n.t1, 2) + ' s';
+      b.addEventListener('click', () => buscar(n.t0));
+      box.appendChild(b);
+    });
+    indiceChip = -1;
+    el('chips').scrollLeft = 0;
+  }
+
+  function atualizarLeitura(t) {
+    const c = caso();
+    const n = notaEm(t);
+    const cifra = el('cifra'), detalhe = el('detalhe'), cents = el('cents');
+    if (!n) {
+      cifra.textContent = '—';
+      detalhe.textContent = 'pausa / silêncio';
+      cents.textContent = '';
+    } else {
+      cifra.textContent = n.cifra;
+      detalhe.textContent = n.pt + ' · ' + fmt(n.f, 1) + ' Hz · '
+        + fmt(n.t0, 2) + '–' + fmt(n.t1, 2) + ' s';
+      const sinal = n.eCal >= 0 ? '+' : '−';
+      cents.textContent = sinal + fmt(Math.abs(n.eCal), 1) + ' cents vs '
+        + fmt(c.a4, 2) + ' Hz (A4 calibrado)';
+    }
+
+    const chips = el('chips').children;
+    let indice = -1;
+    for (let i = 0; i < c.notas.length; i++) {
+      if (c.notas[i] === n) { indice = i; break; }
+    }
+    if (indice !== indiceChip) {
+      if (indiceChip >= 0 && chips[indiceChip]) chips[indiceChip].removeAttribute('data-ativo');
+      indiceChip = indice;
+      if (indice >= 0 && chips[indice]) {
+        chips[indice].setAttribute('data-ativo', '1');
+        const box = el('chips');
+        box.scrollLeft = chips[indice].offsetLeft - box.clientWidth / 2
+          + chips[indice].clientWidth / 2;
+      }
+    }
+  }
+
+  function atualizarTempo(t) {
+    const c = caso();
+    el('tempo').textContent = fmt(t, 2) + ' / ' + fmt(c.duracao, 2) + ' s';
+    el('progresso').style.width = (100 * Math.min(1, t / c.duracao)) + '%';
+    el('barra').setAttribute('aria-valuenow', String(Math.round(t * 100) / 100));
+  }
+
+  function trocarCaso(i) {
+    if (tocando) { tocando = false; pararFonte(); el('btn-play').textContent = 'Tocar'; }
+    estado.caso = i;
+    deslocamento = 0;
+    sujo = true;
+    Array.prototype.forEach.call(el('abas').children, (b, k) => {
+      b.setAttribute('aria-selected', String(k === i));
+    });
+    montarResumo();
+    montarChips();
+    atualizarTempo(0);
+    atualizarLeitura(0);
+    desenharEspectro(0);
+    desenharRoll(0);
+  }
+
+  function tempoDoEvento(cv, ev) {
+    const r = cv.getBoundingClientRect();
+    const largura = r.width - PAD.l - PAD.r;
+    const frac = (ev.clientX - r.left - PAD.l) / Math.max(1, largura);
+    return Math.max(0, Math.min(1, frac)) * caso().duracao;
+  }
+
+  function laco() {
+    const c = caso();
+    let t = posicao();
+    if (tocando && t >= c.duracao - 0.005) {
+      tocando = false;
+      pararFonte();
+      deslocamento = 0;
+      t = 0;
+      sujo = true;
+      el('btn-play').textContent = 'Tocar';
+    }
+    if (tocando || sujo) {
+      desenharEspectro(t);
+      desenharRoll(t);
+      atualizarTempo(t);
+      atualizarLeitura(t);
+      sujo = false;
+    }
+    requestAnimationFrame(laco);
+  }
+
+  function iniciar() {
+    const abas = el('abas');
+    DADOS.casos.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'aba';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(i === 0));
+      b.textContent = c.rotulo;
+      b.addEventListener('click', () => trocarCaso(i));
+      abas.appendChild(b);
+    });
+
+    el('btn-play').addEventListener('click', () => { tocando ? pausar() : void tocar(); });
+    el('btn-inicio').addEventListener('click', () => { buscar(0); });
+    el('modo-original').addEventListener('click', () => { void trocarModo('original'); });
+    el('modo-sintese').addEventListener('click', () => { void trocarModo('sintese'); });
+    el('chk-mascara').addEventListener('change', (ev) => {
+      estado.mascara = ev.target.checked;
+      sujo = true;
+    });
+
+    cvEsp.addEventListener('click', (ev) => buscar(tempoDoEvento(cvEsp, ev)));
+    cvRoll.addEventListener('click', (ev) => buscar(tempoDoEvento(cvRoll, ev)));
+
+    const scrub = (ev) => {
+      const r = ev.currentTarget.getBoundingClientRect();
+      buscar(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * caso().duracao);
+    };
+    el('barra').addEventListener('click', scrub);
+    el('barra').addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') { buscar(posicao() - 0.5); ev.preventDefault(); }
+      if (ev.key === 'ArrowRight') { buscar(posicao() + 0.5); ev.preventDefault(); }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      // botões e o slider já tratam teclado por conta própria
+      const alvo = ev.target;
+      if (alvo && alvo.closest
+          && alvo.closest('button, input, textarea, [role="slider"]')) return;
+      if (ev.code === 'Space') {
+        ev.preventDefault();
+        tocando ? pausar() : void tocar();
+      } else if (ev.key === 'ArrowLeft') {
+        buscar(posicao() - 0.5);
+      } else if (ev.key === 'ArrowRight') {
+        buscar(posicao() + 0.5);
+      }
+    });
+
+    window.addEventListener('resize', () => { sujo = true; });
+
+    montarResumo();
+    montarChips();
+    atualizarTempo(0);
+    atualizarLeitura(0);
+    requestAnimationFrame(laco);
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>
