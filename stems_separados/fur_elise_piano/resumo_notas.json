@@ -1,0 +1,322 @@
+{
+  "musica": "fur_elise_piano",
+  "titulo_video": "Beethoven - Für Elise",
+  "canal": "Rousseau",
+  "url_youtube": "https://www.youtube.com/watch?v=wfF0zHeU3Zs",
+  "banda_alvo_hz": [
+    200.0,
+    1200.0
+  ],
+  "trecho_avaliado_s": {
+    "inicio": 6.0,
+    "fim": 16.0
+  },
+  "gerado_em": "2026-11-30T17:22:09",
+  "observacao": "Todas as versões avaliadas com a mesma função do notebook P3 (HPS, f0 restrito à banda-alvo) para comparação justa. Estabilidade = % de janelas válidas consecutivas com a mesma nota.",
+  "metodos": {
+    "original": {
+      "metodo": "original",
+      "descricao": "mistura original (linha de base)",
+      "componente": "original",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 79,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 56.41025641025641,
+      "energia_removida_db": 0.0,
+      "pureza_banda_pct": 83.20472136642307,
+      "freq_mediana_hz": 218.75,
+      "nota_principal": "A3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 6.528,
+          "t_fim_s": 6.912,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 8.192,
+          "t_fim_s": 8.448,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 8.832,
+          "t_fim_s": 9.088,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 9.216,
+          "t_fim_s": 10.368,
+          "nota": "E4",
+          "f0_hz": 332.03
+        },
+        {
+          "t_ini_s": 10.496,
+          "t_fim_s": 11.008,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 12.416,
+          "t_fim_s": 12.672,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 12.928,
+          "t_fim_s": 14.08,
+          "nota": "A3",
+          "f0_hz": 219.14
+        },
+        {
+          "t_ini_s": 15.104,
+          "t_fim_s": 15.616,
+          "nota": "A3",
+          "f0_hz": 218.75
+        }
+      ],
+      "sequencia_texto": "A3(0.4s) G#3(0.3s) A3(0.3s) E4(1.2s) A3(0.5s) G#3(0.3s) A3(1.2s) A3(0.5s)"
+    },
+    "pds_classico": {
+      "metodo": "pds_classico",
+      "descricao": "HPSS + máscara de banda cossenoidal",
+      "componente": "04_so_melodia_alvo",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 79,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 80.76923076923077,
+      "energia_removida_db": 1.5213814619188546,
+      "pureza_banda_pct": 99.99534998734192,
+      "freq_mediana_hz": 218.75,
+      "nota_principal": "A3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 6.016,
+          "t_fim_s": 6.272,
+          "nota": "B3",
+          "f0_hz": 247.4
+        },
+        {
+          "t_ini_s": 6.4,
+          "t_fim_s": 7.04,
+          "nota": "A3",
+          "f0_hz": 219.4
+        },
+        {
+          "t_ini_s": 7.552,
+          "t_fim_s": 7.808,
+          "nota": "B3",
+          "f0_hz": 248.7
+        },
+        {
+          "t_ini_s": 7.936,
+          "t_fim_s": 8.448,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 8.576,
+          "t_fim_s": 11.136,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 11.904,
+          "t_fim_s": 12.672,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 12.8,
+          "t_fim_s": 14.592,
+          "nota": "A3",
+          "f0_hz": 219.01
+        },
+        {
+          "t_ini_s": 14.72,
+          "t_fim_s": 14.976,
+          "nota": "B3",
+          "f0_hz": 247.4
+        },
+        {
+          "t_ini_s": 15.104,
+          "t_fim_s": 15.616,
+          "nota": "A3",
+          "f0_hz": 218.75
+        }
+      ],
+      "sequencia_texto": "B3(0.3s) A3(0.6s) B3(0.3s) G#3(0.5s) A3(2.6s) G#3(0.8s) A3(1.8s) B3(0.3s) A3(0.5s)"
+    },
+    "nmf_espectrograma": {
+      "metodo": "nmf_espectrograma",
+      "descricao": "NMF (K=4, KL) sobre a magnitude harmônica",
+      "componente": "comp_1_grave",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 79,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 79.48717948717949,
+      "energia_removida_db": 2.9749297309973377,
+      "pureza_banda_pct": 84.76071321634866,
+      "freq_mediana_hz": 218.75,
+      "nota_principal": "A3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 6.016,
+          "t_fim_s": 7.424,
+          "nota": "A3",
+          "f0_hz": 219.73
+        },
+        {
+          "t_ini_s": 7.68,
+          "t_fim_s": 8.192,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 8.832,
+          "t_fim_s": 9.088,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 9.472,
+          "t_fim_s": 9.984,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 10.24,
+          "t_fim_s": 11.136,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 11.392,
+          "t_fim_s": 12.16,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 12.288,
+          "t_fim_s": 12.544,
+          "nota": "C5",
+          "f0_hz": 527.34
+        },
+        {
+          "t_ini_s": 12.672,
+          "t_fim_s": 15.744,
+          "nota": "A3",
+          "f0_hz": 218.91
+        }
+      ],
+      "sequencia_texto": "A3(1.4s) A3(0.5s) A3(0.3s) A3(0.5s) A3(0.9s) A3(0.8s) C5(0.3s) A3(3.1s)"
+    },
+    "demucs_neural": {
+      "metodo": "demucs_neural",
+      "descricao": "htdemucs: stem 'other' (instrumentos/melodia)",
+      "componente": "so_instrumentos_melodia",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 79,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 56.41025641025641,
+      "energia_removida_db": 0.008441159635977233,
+      "pureza_banda_pct": 83.33880749054086,
+      "freq_mediana_hz": 218.75,
+      "nota_principal": "A3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 6.528,
+          "t_fim_s": 6.912,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 8.192,
+          "t_fim_s": 8.448,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 8.832,
+          "t_fim_s": 9.088,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 9.216,
+          "t_fim_s": 10.368,
+          "nota": "E4",
+          "f0_hz": 332.03
+        },
+        {
+          "t_ini_s": 10.496,
+          "t_fim_s": 11.008,
+          "nota": "A3",
+          "f0_hz": 218.75
+        },
+        {
+          "t_ini_s": 12.416,
+          "t_fim_s": 12.672,
+          "nota": "G#3",
+          "f0_hz": 207.03
+        },
+        {
+          "t_ini_s": 12.928,
+          "t_fim_s": 14.08,
+          "nota": "A3",
+          "f0_hz": 219.14
+        },
+        {
+          "t_ini_s": 15.104,
+          "t_fim_s": 15.616,
+          "nota": "A3",
+          "f0_hz": 218.75
+        }
+      ],
+      "sequencia_texto": "A3(0.4s) G#3(0.3s) A3(0.3s) E4(1.2s) A3(0.5s) G#3(0.3s) A3(1.2s) A3(0.5s)"
+    }
+  },
+  "nmf_componentes": {
+    "escolhido": "comp_1_grave",
+    "criterio": "maior energia na banda-alvo entre componentes com pureza de banda >= 20%",
+    "componentes": [
+      {
+        "nome": "comp_1_grave",
+        "centroide_hz": 287.0,
+        "energia": 6834.1249,
+        "energia_banda": 5739.5416,
+        "pureza_banda_pct": 83.98,
+        "estabilidade_pct": 79.49
+      },
+      {
+        "nome": "comp_2_medio_grave",
+        "centroide_hz": 320.4,
+        "energia": 1663.5902,
+        "energia_banda": 1187.0108,
+        "pureza_banda_pct": 71.35,
+        "estabilidade_pct": 63.64
+      },
+      {
+        "nome": "comp_3_medio_agudo",
+        "centroide_hz": 323.4,
+        "energia": 4772.8749,
+        "energia_banda": 3639.3851,
+        "pureza_banda_pct": 76.25,
+        "estabilidade_pct": 59.72
+      },
+      {
+        "nome": "comp_4_agudo",
+        "centroide_hz": 616.6,
+        "energia": 760.3783,
+        "energia_banda": 681.8173,
+        "pureza_banda_pct": 89.67,
+        "estabilidade_pct": 70.27
+      }
+    ]
+  }
+}

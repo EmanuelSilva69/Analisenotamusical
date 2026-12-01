@@ -1,0 +1,57 @@
+========================================================================================
+DETECÇÃO DE NOTA PRINCIPAL — dizi_flute_chinese
+========================================================================================
+Título .........: Dizi - chinese bamboo flute
+Canal ..........: Veronika Vitazkova
+Arquivo ........: audios_teste\dizi_flute_chinese.wav
+Perfil .........: dizi
+Trecho .........: 6.00 s a 16.00 s (10.00 s)
+Banda alvo .....: 400 a 2000 Hz
+STFT ...........: n_win=4096 (256 ms) -> n_fft=4096 (Δf≈3.91 Hz), hop=512 (32.0 ms), Hann
+HPSS ...........: mediana 9 quadros x 17 bins
+Saliência ......: 5 harmônicos, alpha=0.75, grade 10 cents, limiar -28 dB
+Borda ..........: máximo local estrito, ignorando 2 bins em cada borda da banda
+Anti-subharm. ..: fundamental < 0.15 x 2º harmônico (ou ataque(2f) > 1.5 x ataque(f))
+Suavização .....: mediana 5 quadros (≈160 ms), mínimo 120 ms por nota
+
+Sequência de notas (cifra):
+  A4 -> C5 -> E5 -> D5 -> C5 -> F#5 -> E5 -> G5
+
+Sequência de notas (português):
+  Lá4 -> Dó5 -> Mi5 -> Ré5 -> Dó5 -> Fá#5 -> Mi5 -> Sol5
+
+Tabela cronológica (8 notas):
+  Início (s) | Fim (s) | Duração (s) | Nota | Freq. medida (Hz) | Teórica 440 (Hz) | Desvio 440 (cents) | Teórica calib. (Hz) | Desvio calib. (cents)
+  -----------+---------+-------------+------+-------------------+------------------+--------------------+---------------------+----------------------
+    0.000    |  0.448  |    0.448    |  A4  |       442.0       |      440.0       |        +7.7        |        437.5        |         +17.4        
+    0.448    |  0.640  |    0.192    |  C5  |       521.2       |      523.3       |        -6.9        |        520.3        |          +2.8        
+    0.640    |  1.792  |    1.152    |  E5  |       655.5       |      659.3       |        -9.9        |        655.6        |          -0.2        
+    1.792    |  2.016  |    0.224    |  D5  |       582.7       |      587.3       |       -13.7        |        584.0        |          -4.0        
+    2.016    |  4.256  |    2.240    |  C5  |       519.0       |      523.3       |       -14.2        |        520.3        |          -4.5        
+    5.504    |  5.696  |    0.192    | F#5  |       729.1       |      740.0       |       -25.6        |        735.9        |         -15.9        
+    5.696    |  8.128  |    2.432    |  E5  |       663.8       |      659.3       |       +11.8        |        655.6        |         +21.5        
+    8.128    |  9.056  |    0.928    |  G5  |       781.0       |      784.0       |        -6.7        |        779.6        |          +3.0        
+
+Resumo numérico:
+  Notas detectadas ................ 8
+  Cobertura do trecho ............. 78.1 %
+  Quadros com f0 válido ........... 79.0 %
+  A4 estimado ..................... 437.54 Hz (-9.7 cents vs 440)
+  Desvio médio absoluto vs 440 .... 12.1 cents
+  Desvio médio absoluto calibrado . 8.7 cents
+  Desvio mediano absoluto ......... 4.2 cents
+  Desvio máximo absoluto .......... 21.5 cents
+  Estabilidade (mesma nota/quadro)  97.6 %
+  Contraste espectral (nitidez) ... 58.9 dB
+  Energia removida ................ 0.3 dB
+  Fração de energia na nota ....... 93.1 %
+
+Definições:
+  Energia removida = 10·log10(E_original / E_nota_isolada).
+  Desvio vs 440 = 1200·log2(f_medida / f_teórica da nota em A4=440).
+  Desvio calibrado = idem usando o A4 estimado da gravação.
+  A4 estimado = 440·2^(delta_mediano/1200), delta circular em [-50,50] cents.
+  Contraste = mediana de 20·log10(pico de saliência / mediana
+  da saliência entre candidatos); maior = pitch mais definido.
+
+Gerado em: 2026-11-30T20:37:28

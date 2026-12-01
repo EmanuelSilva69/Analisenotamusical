@@ -1,0 +1,304 @@
+{
+  "musica": "pink_panther_sax",
+  "titulo_video": "Henry Mancini - The Pink Panther Theme (Official Audio)",
+  "canal": "Henry Mancini",
+  "url_youtube": "https://www.youtube.com/watch?v=wDoDYEFIMas",
+  "banda_alvo_hz": [
+    250.0,
+    1100.0
+  ],
+  "trecho_avaliado_s": {
+    "inicio": 24.0,
+    "fim": 34.0
+  },
+  "gerado_em": "2026-11-30T17:21:14",
+  "observacao": "Todas as versões avaliadas com a mesma função do notebook P3 (HPS, f0 restrito à banda-alvo) para comparação justa. Estabilidade = % de janelas válidas consecutivas com a mesma nota.",
+  "metodos": {
+    "original": {
+      "metodo": "original",
+      "descricao": "mistura original (linha de base)",
+      "componente": "original",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 78,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 59.74025974025974,
+      "energia_removida_db": 0.0,
+      "pureza_banda_pct": 51.00065355727393,
+      "freq_mediana_hz": 308.59375,
+      "nota_principal": "B3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 24.576,
+          "t_fim_s": 25.216,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 26.24,
+          "t_fim_s": 26.496,
+          "nota": "C4",
+          "f0_hz": 260.42
+        },
+        {
+          "t_ini_s": 27.776,
+          "t_fim_s": 28.544,
+          "nota": "D#4",
+          "f0_hz": 306.92
+        },
+        {
+          "t_ini_s": 28.672,
+          "t_fim_s": 30.336,
+          "nota": "D#5",
+          "f0_hz": 613.28
+        },
+        {
+          "t_ini_s": 31.36,
+          "t_fim_s": 31.616,
+          "nota": "D#4",
+          "f0_hz": 307.29
+        },
+        {
+          "t_ini_s": 31.744,
+          "t_fim_s": 32.384,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 32.896,
+          "t_fim_s": 33.28,
+          "nota": "B3",
+          "f0_hz": 250.0
+        }
+      ],
+      "sequencia_texto": "B3(0.6s) C4(0.3s) D#4(0.8s) D#5(1.7s) D#4(0.3s) B3(0.6s) B3(0.4s)"
+    },
+    "pds_classico": {
+      "metodo": "pds_classico",
+      "descricao": "HPSS + máscara de banda cossenoidal",
+      "componente": "04_so_melodia_alvo",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 78,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 81.81818181818181,
+      "energia_removida_db": 5.362907366669437,
+      "pureza_banda_pct": 98.30700145873615,
+      "freq_mediana_hz": 259.765625,
+      "nota_principal": "B3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 24.064,
+          "t_fim_s": 25.728,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 25.984,
+          "t_fim_s": 26.24,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 26.368,
+          "t_fim_s": 27.008,
+          "nota": "C4",
+          "f0_hz": 259.77
+        },
+        {
+          "t_ini_s": 28.032,
+          "t_fim_s": 28.288,
+          "nota": "C4",
+          "f0_hz": 261.72
+        },
+        {
+          "t_ini_s": 28.416,
+          "t_fim_s": 30.592,
+          "nota": "D#4",
+          "f0_hz": 305.77
+        },
+        {
+          "t_ini_s": 30.848,
+          "t_fim_s": 31.232,
+          "nota": "C#4",
+          "f0_hz": 277.34
+        },
+        {
+          "t_ini_s": 31.616,
+          "t_fim_s": 33.92,
+          "nota": "B3",
+          "f0_hz": 250.0
+        }
+      ],
+      "sequencia_texto": "B3(1.7s) B3(0.3s) C4(0.6s) C4(0.3s) D#4(2.2s) C#4(0.4s) B3(2.3s)"
+    },
+    "nmf_espectrograma": {
+      "metodo": "nmf_espectrograma",
+      "descricao": "NMF (K=4, KL) sobre a magnitude harmônica",
+      "componente": "comp_4_agudo",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 76,
+      "cobertura_pct": 97.43589743589743,
+      "estabilidade_pct": 74.66666666666667,
+      "energia_removida_db": 5.047452400578351,
+      "pureza_banda_pct": 78.32311401084876,
+      "freq_mediana_hz": 306.640625,
+      "nota_principal": "D#4",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 24.704,
+          "t_fim_s": 25.856,
+          "nota": "D#4",
+          "f0_hz": 304.69
+        },
+        {
+          "t_ini_s": 26.752,
+          "t_fim_s": 27.52,
+          "nota": "D#4",
+          "f0_hz": 305.8
+        },
+        {
+          "t_ini_s": 27.776,
+          "t_fim_s": 28.544,
+          "nota": "D#4",
+          "f0_hz": 306.92
+        },
+        {
+          "t_ini_s": 28.672,
+          "t_fim_s": 30.336,
+          "nota": "D#5",
+          "f0_hz": 613.28
+        },
+        {
+          "t_ini_s": 30.464,
+          "t_fim_s": 30.976,
+          "nota": "D#4",
+          "f0_hz": 304.69
+        },
+        {
+          "t_ini_s": 31.36,
+          "t_fim_s": 31.872,
+          "nota": "D#4",
+          "f0_hz": 307.03
+        },
+        {
+          "t_ini_s": 32.128,
+          "t_fim_s": 32.512,
+          "nota": "D#4",
+          "f0_hz": 305.66
+        },
+        {
+          "t_ini_s": 33.152,
+          "t_fim_s": 33.92,
+          "nota": "D#4",
+          "f0_hz": 306.36
+        }
+      ],
+      "sequencia_texto": "D#4(1.2s) D#4(0.8s) D#4(0.8s) D#5(1.7s) D#4(0.5s) D#4(0.5s) D#4(0.4s) D#4(0.8s)"
+    },
+    "demucs_neural": {
+      "metodo": "demucs_neural",
+      "descricao": "htdemucs: stem 'other' (instrumentos/melodia)",
+      "componente": "so_instrumentos_melodia",
+      "usar_hps": true,
+      "deteccao": "HPS com f0 restrito à banda",
+      "n_janelas_validas": 78,
+      "cobertura_pct": 100.0,
+      "estabilidade_pct": 59.74025974025974,
+      "energia_removida_db": 1.2718569324204538,
+      "pureza_banda_pct": 63.03349880906253,
+      "freq_mediana_hz": 308.59375,
+      "nota_principal": "B3",
+      "sequencia_resumida": [
+        {
+          "t_ini_s": 24.576,
+          "t_fim_s": 25.216,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 26.24,
+          "t_fim_s": 26.496,
+          "nota": "C4",
+          "f0_hz": 260.42
+        },
+        {
+          "t_ini_s": 26.752,
+          "t_fim_s": 27.008,
+          "nota": "B5",
+          "f0_hz": 976.56
+        },
+        {
+          "t_ini_s": 27.776,
+          "t_fim_s": 28.544,
+          "nota": "D#4",
+          "f0_hz": 306.92
+        },
+        {
+          "t_ini_s": 28.672,
+          "t_fim_s": 30.336,
+          "nota": "D#5",
+          "f0_hz": 613.28
+        },
+        {
+          "t_ini_s": 31.36,
+          "t_fim_s": 31.616,
+          "nota": "D#4",
+          "f0_hz": 307.29
+        },
+        {
+          "t_ini_s": 31.744,
+          "t_fim_s": 32.384,
+          "nota": "B3",
+          "f0_hz": 250.0
+        },
+        {
+          "t_ini_s": 32.896,
+          "t_fim_s": 33.28,
+          "nota": "B3",
+          "f0_hz": 250.0
+        }
+      ],
+      "sequencia_texto": "B3(0.6s) C4(0.3s) B5(0.3s) D#4(0.8s) D#5(1.7s) D#4(0.3s) B3(0.6s) B3(0.4s)"
+    }
+  },
+  "nmf_componentes": {
+    "escolhido": "comp_4_agudo",
+    "criterio": "maior energia na banda-alvo entre componentes com pureza de banda >= 20%",
+    "componentes": [
+      {
+        "nome": "comp_1_grave",
+        "centroide_hz": 111.2,
+        "energia": 540.2514,
+        "energia_banda": 90.678,
+        "pureza_banda_pct": 16.78,
+        "estabilidade_pct": 41.1
+      },
+      {
+        "nome": "comp_2_medio_grave",
+        "centroide_hz": 225.5,
+        "energia": 999.7496,
+        "energia_banda": 337.0055,
+        "pureza_banda_pct": 33.71,
+        "estabilidade_pct": 81.82
+      },
+      {
+        "nome": "comp_3_medio_agudo",
+        "centroide_hz": 301.2,
+        "energia": 434.5562,
+        "energia_banda": 97.941,
+        "pureza_banda_pct": 22.54,
+        "estabilidade_pct": 53.33
+      },
+      {
+        "nome": "comp_4_agudo",
+        "centroide_hz": 741.2,
+        "energia": 619.7375,
+        "energia_banda": 487.4935,
+        "pureza_banda_pct": 78.66,
+        "estabilidade_pct": 74.67
+      }
+    ]
+  }
+}

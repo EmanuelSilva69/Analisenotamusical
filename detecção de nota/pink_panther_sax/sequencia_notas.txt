@@ -1,0 +1,66 @@
+========================================================================================
+DETECÇÃO DE NOTA PRINCIPAL — pink_panther_sax
+========================================================================================
+Título .........: Henry Mancini - The Pink Panther Theme (Official Audio)
+Canal ..........: Henry Mancini
+Arquivo ........: audios_teste\pink_panther_sax.wav
+Perfil .........: pink_panther
+Trecho .........: 24.00 s a 34.00 s (10.00 s)
+Banda alvo .....: 255 a 900 Hz
+STFT ...........: n_win=4096 (256 ms) -> n_fft=4096 (Δf≈3.91 Hz), hop=512 (32.0 ms), Hann
+HPSS ...........: mediana 9 quadros x 17 bins
+Saliência ......: 5 harmônicos, alpha=0.75, grade 10 cents, limiar -18 dB
+Borda ..........: máximo local estrito, ignorando 2 bins em cada borda da banda
+Gate grave .....: melodia >= -3.0 dB acima dos graves [60, 235] Hz
+Anti-subharm. ..: fundamental < 0.15 x 2º harmônico (ou ataque(2f) > 1.5 x ataque(f))
+Suavização .....: mediana 5 quadros (≈160 ms), mínimo 120 ms por nota
+
+Sequência de notas (cifra):
+  E4 -> F#4 -> A#4 -> F#4 -> C4 -> D4 -> D#4 -> E4 -> D#4 -> D#4 -> C#4 -> D4 -> D#4 -> E4 -> F#4 -> A#4
+
+Sequência de notas (português):
+  Mi4 -> Fá#4 -> Lá#4 -> Fá#4 -> Dó4 -> Ré4 -> Ré#4 -> Mi4 -> Ré#4 -> Ré#4 -> Dó#4 -> Ré4 -> Ré#4 -> Mi4 -> Fá#4 -> Lá#4
+
+Tabela cronológica (16 notas):
+  Início (s) | Fim (s) | Duração (s) | Nota | Freq. medida (Hz) | Teórica 440 (Hz) | Desvio 440 (cents) | Teórica calib. (Hz) | Desvio calib. (cents)
+  -----------+---------+-------------+------+-------------------+------------------+--------------------+---------------------+----------------------
+    0.032    |  0.256  |    0.224    |  E4  |       327.9       |      329.6       |        -9.1        |        325.1        |         +14.7        
+    0.256    |  0.416  |    0.160    | F#4  |       362.9       |      370.0       |       -33.6        |        364.9        |          -9.8        
+    1.280    |  1.440  |    0.160    | A#4  |       456.9       |      466.2       |       -34.8        |        459.8        |         -11.0        
+    1.792    |  1.920  |    0.128    | F#4  |       364.9       |      370.0       |       -24.0        |        364.9        |          -0.2        
+    2.272    |  2.528  |    0.256    |  C4  |       261.3       |      261.6       |        -2.3        |        258.1        |         +21.5        
+    2.784    |  3.040  |    0.256    |  D4  |       292.1       |      293.7       |        -9.1        |        289.7        |         +14.7        
+    3.040    |  3.296  |    0.256    | D#4  |       307.9       |      311.1       |       -18.2        |        306.9        |          +5.6        
+    3.296    |  3.488  |    0.192    |  E4  |       324.8       |      329.6       |       -25.3        |        325.1        |          -1.5        
+    3.488    |  4.576  |    1.088    | D#4  |       306.1       |      311.1       |       -28.2        |        306.9        |          -4.4        
+    4.736    |  6.816  |    2.080    | D#4  |       306.5       |      311.1       |       -26.1        |        306.9        |          -2.3        
+    6.848    |  7.072  |    0.224    | C#4  |       274.7       |      277.2       |       -15.4        |        273.4        |          +8.4        
+    7.072    |  7.328  |    0.256    |  D4  |       289.3       |      293.7       |       -26.0        |        289.7        |          -2.2        
+    7.392    |  7.648  |    0.256    | D#4  |       308.4       |      311.1       |       -15.2        |        306.9        |          +8.6        
+    7.648    |  8.448  |    0.800    |  E4  |       327.9       |      329.6       |        -9.0        |        325.1        |         +14.8        
+    8.448    |  8.576  |    0.128    | F#4  |       362.7       |      370.0       |       -34.5        |        364.9        |         -10.7        
+    9.472    |  9.632  |    0.160    | A#4  |       460.7       |      466.2       |       -20.5        |        459.8        |          +3.3        
+
+Resumo numérico:
+  Notas detectadas ................ 16
+  Cobertura do trecho ............. 66.2 %
+  Quadros com f0 válido ........... 65.9 %
+  A4 estimado ..................... 433.99 Hz (-23.8 cents vs 440)
+  Desvio médio absoluto vs 440 .... 20.7 cents
+  Desvio médio absoluto calibrado . 8.3 cents
+  Desvio mediano absoluto ......... 8.5 cents
+  Desvio máximo absoluto .......... 21.5 cents
+  Estabilidade (mesma nota/quadro)  96.0 %
+  Contraste espectral (nitidez) ... 40.3 dB
+  Energia removida ................ 4.2 dB
+  Fração de energia na nota ....... 38.2 %
+
+Definições:
+  Energia removida = 10·log10(E_original / E_nota_isolada).
+  Desvio vs 440 = 1200·log2(f_medida / f_teórica da nota em A4=440).
+  Desvio calibrado = idem usando o A4 estimado da gravação.
+  A4 estimado = 440·2^(delta_mediano/1200), delta circular em [-50,50] cents.
+  Contraste = mediana de 20·log10(pico de saliência / mediana
+  da saliência entre candidatos); maior = pitch mais definido.
+
+Gerado em: 2026-11-30T20:37:29

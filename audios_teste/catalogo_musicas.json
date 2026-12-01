@@ -1,0 +1,258 @@
+{
+  "projeto": "P3 — Notas de uma melodia curta (PDS/UFMA)",
+  "atualizado_em": "2026-11-30T16:05:47",
+  "musicas": {
+    "kung_fu_fighting_intro": {
+      "titulo_video": "Carl Douglas - Kung Fu Fighting (Official Visualiser)",
+      "canal": "Carl Douglas",
+      "url_youtube": "https://www.youtube.com/watch?v=bjnFXgdyyLw",
+      "duracao_video_s": 198,
+      "data_publicacao": "20240816",
+      "nome": "kung_fu_fighting_intro",
+      "arquivo": "audios_teste/kung_fu_fighting_intro.wav",
+      "consulta": "Carl Douglas Kung Fu Fighting official audio",
+      "inicio_s": 0.0,
+      "duracao_s": 40.0,
+      "f_min": 400.0,
+      "f_max": 1800.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "Carl Douglas. Carl Douglas - Kung Fu Fighting (Official Visualiser). YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=bjnFXgdyyLw. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 16.0,
+          "fim_s": 26.0,
+          "pontuacao": 81.37,
+          "harmonico_pct": 67.2,
+          "percussivo_pct": 32.8,
+          "estabilidade_pct": 94.3,
+          "cobertura_pct": 98.8
+        },
+        {
+          "inicio_s": 2.0,
+          "fim_s": 12.0,
+          "pontuacao": 78.32,
+          "harmonico_pct": 63.8,
+          "percussivo_pct": 36.2,
+          "estabilidade_pct": 96.9,
+          "cobertura_pct": 100.0
+        }
+      ]
+    },
+    "mo_li_hua_guzheng": {
+      "titulo_video": "Guzheng Solo Jasmine Flower 茉莉花",
+      "canal": "12tongtech",
+      "url_youtube": "https://www.youtube.com/watch?v=ZRr9nQWJDxc",
+      "duracao_video_s": 284,
+      "data_publicacao": "20090905",
+      "nome": "mo_li_hua_guzheng",
+      "arquivo": "audios_teste/mo_li_hua_guzheng.wav",
+      "consulta": "Mo Li Hua Jasmine Flower guzheng solo",
+      "inicio_s": 0.0,
+      "duracao_s": 40.0,
+      "f_min": 200.0,
+      "f_max": 1200.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "12tongtech. Guzheng Solo Jasmine Flower 茉莉花. YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=ZRr9nQWJDxc. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 2.0,
+          "fim_s": 12.0,
+          "pontuacao": 96.11,
+          "harmonico_pct": 81.1,
+          "percussivo_pct": 18.9,
+          "estabilidade_pct": 100.0,
+          "cobertura_pct": 98.8
+        },
+        {
+          "inicio_s": 14.0,
+          "fim_s": 24.0,
+          "pontuacao": 95.31,
+          "harmonico_pct": 80.4,
+          "percussivo_pct": 19.6,
+          "estabilidade_pct": 99.3,
+          "cobertura_pct": 100.0
+        }
+      ]
+    },
+    "dizi_flute_chinese": {
+      "titulo_video": "Dizi - chinese bamboo flute",
+      "canal": "Veronika Vitazkova",
+      "url_youtube": "https://www.youtube.com/watch?v=NpIF7tQqDJw",
+      "duracao_video_s": 99,
+      "data_publicacao": "20201030",
+      "nome": "dizi_flute_chinese",
+      "arquivo": "audios_teste/dizi_flute_chinese.wav",
+      "consulta": "traditional Chinese bamboo flute dizi solo pentatonic",
+      "inicio_s": 5.0,
+      "duracao_s": 40.0,
+      "f_min": 400.0,
+      "f_max": 2000.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "Veronika Vitazkova. Dizi - chinese bamboo flute. YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=NpIF7tQqDJw. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 6.0,
+          "fim_s": 16.0,
+          "pontuacao": 110.8,
+          "harmonico_pct": 96.0,
+          "percussivo_pct": 4.0,
+          "estabilidade_pct": 98.5,
+          "cobertura_pct": 98.8
+        },
+        {
+          "inicio_s": 30.0,
+          "fim_s": 40.0,
+          "pontuacao": 80.9,
+          "harmonico_pct": 66.4,
+          "percussivo_pct": 33.6,
+          "estabilidade_pct": 96.5,
+          "cobertura_pct": 100.0
+        }
+      ]
+    },
+    "erhu_melody": {
+      "titulo_video": "Traditional Chinese Music 🌙 Melancholic Erhu Solo with Guzheng  Relaxation & Study Music",
+      "canal": "Whispering Spirit | 舒壓樂",
+      "url_youtube": "https://www.youtube.com/watch?v=n77awo3KuKc",
+      "duracao_video_s": 2817,
+      "data_publicacao": "20250823",
+      "nome": "erhu_melody",
+      "arquivo": "audios_teste/erhu_melody.wav",
+      "consulta": "traditional Chinese erhu solo slow melody",
+      "inicio_s": 5.0,
+      "duracao_s": 40.0,
+      "f_min": 250.0,
+      "f_max": 1600.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "Whispering Spirit | 舒壓樂. Traditional Chinese Music 🌙 Melancholic Erhu Solo with Guzheng  Relaxation & Study Music. YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=n77awo3KuKc. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 26.0,
+          "fim_s": 36.0,
+          "pontuacao": 97.8,
+          "harmonico_pct": 83.6,
+          "percussivo_pct": 16.4,
+          "estabilidade_pct": 94.8,
+          "cobertura_pct": 98.8
+        },
+        {
+          "inicio_s": 16.0,
+          "fim_s": 26.0,
+          "pontuacao": 97.43,
+          "harmonico_pct": 82.7,
+          "percussivo_pct": 17.3,
+          "estabilidade_pct": 97.9,
+          "cobertura_pct": 100.0
+        }
+      ]
+    },
+    "pink_panther_sax": {
+      "titulo_video": "Henry Mancini - The Pink Panther Theme (Official Audio)",
+      "canal": "Henry Mancini",
+      "url_youtube": "https://www.youtube.com/watch?v=wDoDYEFIMas",
+      "duracao_video_s": 161,
+      "data_publicacao": "20240213",
+      "nome": "pink_panther_sax",
+      "arquivo": "audios_teste/pink_panther_sax.wav",
+      "consulta": "Henry Mancini The Pink Panther Theme original",
+      "inicio_s": 0.0,
+      "duracao_s": 40.0,
+      "f_min": 250.0,
+      "f_max": 1100.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "Henry Mancini. Henry Mancini - The Pink Panther Theme (Official Audio). YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=wDoDYEFIMas. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 24.0,
+          "fim_s": 34.0,
+          "pontuacao": 104.45,
+          "harmonico_pct": 89.5,
+          "percussivo_pct": 10.5,
+          "estabilidade_pct": 99.6,
+          "cobertura_pct": 98.8
+        },
+        {
+          "inicio_s": 4.0,
+          "fim_s": 14.0,
+          "pontuacao": 98.57,
+          "harmonico_pct": 83.6,
+          "percussivo_pct": 16.4,
+          "estabilidade_pct": 100.0,
+          "cobertura_pct": 98.8
+        }
+      ]
+    },
+    "mario_overworld_8bit": {
+      "titulo_video": "Super Mario Bros (NES) Music - Overworld Theme",
+      "canal": "GBelair",
+      "url_youtube": "https://www.youtube.com/watch?v=iy3qq7zc4EY",
+      "duracao_video_s": 180,
+      "data_publicacao": "20091222",
+      "nome": "mario_overworld_8bit",
+      "arquivo": "audios_teste/mario_overworld_8bit.wav",
+      "consulta": "Super Mario Bros Overworld Theme original NES",
+      "inicio_s": 0.0,
+      "duracao_s": 35.0,
+      "f_min": 300.0,
+      "f_max": 1500.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "GBelair. Super Mario Bros (NES) Music - Overworld Theme. YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=iy3qq7zc4EY. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 16.0,
+          "fim_s": 26.0,
+          "pontuacao": 66.7,
+          "harmonico_pct": 51.9,
+          "percussivo_pct": 48.1,
+          "estabilidade_pct": 98.6,
+          "cobertura_pct": 100.0
+        },
+        {
+          "inicio_s": 0.0,
+          "fim_s": 10.0,
+          "pontuacao": 62.93,
+          "harmonico_pct": 48.4,
+          "percussivo_pct": 51.6,
+          "estabilidade_pct": 96.9,
+          "cobertura_pct": 100.0
+        }
+      ]
+    },
+    "fur_elise_piano": {
+      "titulo_video": "Beethoven - Für Elise",
+      "canal": "Rousseau",
+      "url_youtube": "https://www.youtube.com/watch?v=wfF0zHeU3Zs",
+      "duracao_video_s": 175,
+      "data_publicacao": "20180521",
+      "nome": "fur_elise_piano",
+      "arquivo": "audios_teste/fur_elise_piano.wav",
+      "consulta": "Beethoven Fur Elise piano solo",
+      "inicio_s": 0.0,
+      "duracao_s": 35.0,
+      "f_min": 200.0,
+      "f_max": 1200.0,
+      "data_acesso": "2026-11-30",
+      "referencia_formatada": "Rousseau. Beethoven - Für Elise. YouTube, 30/11/2026. Disponível em: https://www.youtube.com/watch?v=wfF0zHeU3Zs. Acesso em: 30/11/2026.",
+      "subtrechos_iconicos": [
+        {
+          "inicio_s": 6.0,
+          "fim_s": 16.0,
+          "pontuacao": 105.92,
+          "harmonico_pct": 90.9,
+          "percussivo_pct": 9.1,
+          "estabilidade_pct": 100.0,
+          "cobertura_pct": 100.0
+        },
+        {
+          "inicio_s": 24.0,
+          "fim_s": 34.0,
+          "pontuacao": 105.62,
+          "harmonico_pct": 90.6,
+          "percussivo_pct": 9.4,
+          "estabilidade_pct": 100.0,
+          "cobertura_pct": 100.0
+        }
+      ]
+    }
+  }
+}
