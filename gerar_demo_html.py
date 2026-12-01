@@ -1,8 +1,10 @@
 """Gera `demo_notas_melodia.html`: áudio, espectrograma e notas em um arquivo.
 
 Os dados vêm de `resultados_p3.json` (notas, métricas, validação) e dos WAVs de
-`audios_teste/`. O HTML final é autocontido: áudio em base64, espectrograma como
-matriz de bytes e nenhuma dependência externa, então abre direto do disco.
+`audios_teste/`. A demo cobre a faixa inteira (35 s e 40 s); o trecho avaliado
+com gabarito aparece destacado. O HTML final é autocontido: áudio em base64,
+espectrograma como matriz de bytes e nenhuma dependência externa, então abre
+direto do disco.
 
 Uso:
     .venv/Scripts/python.exe gerar_demo_html.py
@@ -12,7 +14,6 @@ from __future__ import annotations
 import base64
 import io
 import json
-
 import wave
 from pathlib import Path
 
@@ -26,21 +27,25 @@ TEMPLATE = RAIZ / "demo_notas_template.html"
 SAIDA = RAIZ / "demo_notas_melodia.html"
 RESULTADOS = RAIZ / "resultados_p3.json"
 
-#: Faixas da demo: trecho do JSON, limite de frequência da imagem e resolução.
+#: Faixas da demo: bloco completo do JSON, trecho destacado e resolução da imagem.
 FAIXAS = [
     {
         "nome": "fur_elise_piano",
-        "rotulo": "Für Elise — mão direita",
+        "bloco": "fur_elise_piano_completa",
+        "trecho": "fur_elise_piano",
+        "rotulo": "Für Elise — 35 s",
         "f_hi": 2600.0,
         "bins": 220,
-        "hop_imagem": 400,
+        "hop_imagem": 640,
     },
     {
         "nome": "pink_panther_sax",
-        "rotulo": "Pink Panther — sax",
+        "bloco": "pink_panther_sax_completa",
+        "trecho": None,
+        "rotulo": "Pink Panther — 40 s",
         "f_hi": 1600.0,
         "bins": 200,
-        "hop_imagem": 400,
+        "hop_imagem": 640,
     },
 ]
 
@@ -57,14 +62,13 @@ def ler_wav(caminho: Path) -> tuple[np.ndarray, int]:
     return dados, fs
 
 
-def recortar(nome: str, inicio: float, fim: float) -> np.ndarray:
+def carregar(nome: str) -> np.ndarray:
     dados, fs = ler_wav(RAIZ / "audios_teste" / f"{nome}.wav")
     if fs != FS:
         raise SystemExit(f"{nome}: fs {fs} != {FS}")
-    seg = dados[int(round(inicio * fs)):int(round(fim * fs))].copy()
-    seg -= seg.mean()
-    pico = float(np.max(np.abs(seg))) or 1.0
-    return seg / pico * 0.9
+    dados = dados - dados.mean()
+    pico = float(np.max(np.abs(dados))) or 1.0
+    return dados / pico * 0.9
 
 
 def wav_base64(seg: np.ndarray, fs: int = FS) -> str:
@@ -113,12 +117,11 @@ def campo(dicionario: dict, *nomes, origem: str):
     raise SystemExit(f"{origem}: nenhum de {nomes} em {sorted(dicionario)}")
 
 
-def montar_faixa(cfg: dict, resultados: dict) -> dict:
+def montar_faixa(cfg: dict, resultados: dict, completas: dict) -> dict:
     nome = cfg["nome"]
-    bloco = resultados[nome]
+    bloco = resultados[cfg["bloco"]]
     preset = bloco["preset"]
-    inicio, fim = (float(v) for v in bloco["trecho_s"])
-    seg = recortar(nome, inicio, fim)
+    seg = carregar(nome)
     duracao = seg.size / FS
 
     matriz = matriz_espectro(seg, preset["n_win"], preset["n_fft"],
@@ -139,62 +142,63 @@ def montar_faixa(cfg: dict, resultados: dict) -> dict:
     f0 = [[round(float(tt), 3), round(float(ff), 2)]
           for tt, ff, _ in bloco["curva_f0"] if ff is not None]
 
-    resumo = bloco["metricas"]
+    linha = next(r for r in completas if r["musica"] == nome)
     metricas = {
-        "n_notas": int(campo(resumo, "n_notas", origem=nome)),
-        "cobertura_pct": float(campo(resumo, "cobertura_pct", origem=nome)),
-        "desvio_440": float(campo(resumo, "desvio_medio_abs_cents_440", origem=nome)),
-        "desvio_calib": float(campo(resumo, "desvio_medio_abs_cents", origem=nome)),
-        "estabilidade": float(campo(resumo, "estabilidade_pct", origem=nome)),
-        "energia_db": float(campo(resumo, "energia_removida_db", origem=nome)),
+        "n_notas": int(linha["n_notas"]),
+        "cobertura_pct": float(linha["cobertura_pct"]),
+        "desvio_440": float(linha["desvio_440_cents"]),
+        "desvio_calib": float(linha["desvio_calibrado_cents"]),
+        "estabilidade": float(linha["estabilidade_pct"]),
+        "energia_db": float(linha["energia_removida_db"]),
     }
 
-    validacao = None
-    if bloco.get("validacao"):
-        v = bloco["validacao"]
-        validacao = {
-            "percentual": float(v["percentual"]),
-            "recuperadas": int(v["recuperadas"]),
-            "total_esperado": int(v["total_esperado"]),
-            "faltando": v.get("faltando") or [],
+    destaque = None
+    if cfg["trecho"]:
+        trecho = resultados[cfg["trecho"]]
+        val = trecho["validacao"]
+        destaque = {
+            "inicio": float(trecho["trecho_s"][0]),
+            "fim": float(trecho["trecho_s"][1]),
+            "rotulo": f'{trecho["trecho_s"][0]:.0f}–{trecho["trecho_s"][1]:.0f} s',
+            "lcs_pct": float(val["percentual"]),
+            "recuperadas": int(val["recuperadas"]),
+            "total": int(val["total_esperado"]),
         }
 
     df_imagem = cfg["f_hi"] / cfg["bins"]
     dur_janela = 1000.0 * preset["n_win"] / FS
-    legendas = {
-        "espectro": (
-            f'Espectrograma do trecho de {duracao:.2f} s: STFT Hann com janela de '
-            f'<code>{preset["n_win"]}</code> amostras ({dur_janela:.0f} ms) e '
-            f'zero-padding para <code>{preset["n_fft"]}</code> '
-            f'(Δf = {FS / preset["n_fft"]:.2f} Hz), imagem com hop de '
-            f'{1000.0 * cfg["hop_imagem"] / FS:.0f} ms e {cfg["bins"]} faixas de '
-            f'{df_imagem:.1f} Hz. Os traços horizontais pontilhados marcam a banda '
-            f'analisada e a linha vertical é o instante do áudio. As curvas claras que '
-            f'acompanham a melodia são o pente harmônico h·f0 da máscara (h = 1 até '
-            f'{preset["n_harmonicos"]}); no trecho da nota ativa elas ficam sólidas e o '
-            f'quadrado branco marca o bin mantido.'
-        ),
-        "geral": (
-            f'Fonte do áudio: {bloco.get("referencia_formatada", "—")} '
-            f'As notas, a curva <code>f0</code> e as métricas vêm do detector '
-            f'(seção 4.6 do notebook); a síntese usa seno + 2º harmônico com envelope '
-            f'de 15 ms, como no notebook.'
-        ),
-    }
+    legenda_espectro = (
+        f'Espectrograma dos {duracao:.1f} s completos: STFT Hann com janela de '
+        f'<code>{preset["n_win"]}</code> amostras ({dur_janela:.0f} ms) e '
+        f'zero-padding para <code>{preset["n_fft"]}</code> '
+        f'(Δf = {FS / preset["n_fft"]:.2f} Hz); imagem com hop de '
+        f'{1000.0 * cfg["hop_imagem"] / FS:.0f} ms e {cfg["bins"]} faixas de '
+        f'{df_imagem:.1f} Hz. Os traços pontilhados marcam a banda analisada e a '
+        f'linha vertical é o instante do áudio. As curvas claras são o pente '
+        f'harmônico h·f0 da máscara (h = 1 até {preset["n_harmonicos"]}); o trecho '
+        f'mais claro ao fundo é a janela avaliada com gabarito.'
+    )
+
+    legenda_geral = (
+        f'Fonte do áudio: {bloco.get("referencia_formatada", "—")} '
+        f'As notas, a curva <code>f0</code> e as métricas vêm do detector '
+        f'(seção 7.5 do notebook), rodado no arquivo inteiro sem trocar preset; '
+        f'a síntese usa seno + 2º harmônico com envelope de 15 ms.'
+    )
 
     return {
         "nome": nome,
         "rotulo": cfg["rotulo"],
-        "descricao": cfg.get("descricao", ""),
+        "descricao": "",
         "duracao": round(duracao, 4),
         "fs": FS,
-        "inicio_s": inicio,
-        "fim_s": fim,
+        "inicio_s": 0.0,
+        "fim_s": round(duracao, 4),
         "banda": [float(v) for v in bloco["banda_hz"]],
         "harmonicos": int(preset["n_harmonicos"]),
         "a4": float(bloco["a4_estimado_hz"]),
         "metricas": metricas,
-        "validacao": validacao,
+        "destaque": destaque,
         "midi": [min(midis) - 2, max(midis) + 2],
         "notas": notas,
         "f0": f0,
@@ -206,24 +210,25 @@ def montar_faixa(cfg: dict, resultados: dict) -> dict:
             "b64": base64.b64encode(matriz.tobytes()).decode("ascii"),
         },
         "audio_b64": wav_base64(seg),
-        "legenda_espectro": legendas["espectro"],
-        "legenda_geral": legendas["geral"],
+        "legenda_espectro": legenda_espectro,
+        "legenda_geral": legenda_geral,
     }
 
 
 def main() -> None:
     resultados = json.loads(RESULTADOS.read_text(encoding="utf-8"))
+    completas = resultados["faixas_completas"]
     casos = []
     for cfg in FAIXAS:
-        caso = montar_faixa(cfg, resultados)
+        caso = montar_faixa(cfg, resultados, completas)
         casos.append(caso)
         e = caso["espectro"]
         print(f'{caso["nome"]}: {len(caso["notas"])} notas | '
-              f'espectro {e["bins"]}×{e["frames"]} | '
+              f'{caso["duracao"]:.1f} s | espectro {e["bins"]}×{e["frames"]} | '
               f'áudio {len(caso["audio_b64"]) / 1024:.0f} kB b64')
 
     dados = {
-        "gerado_em": "2026-11-30",
+        "gerado_em": "2026-12-01",
         "equipe": "Equipe 4 — PDS (EECP0018) — UFMA",
         "casos": casos,
     }

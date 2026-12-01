@@ -56,7 +56,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
   <header>
     <h1>Melodia processada: espectrograma, notas detectadas e máscara harmônica</h1>
     <p>Equipe 4 · Processamento Digital de Sinais (EECP0018) · UFMA · tema 8 — <em>notas de uma melodia curta</em>.
-    O áudio é o próprio trecho analisado; as notas, a curva <code>f0</code> e as métricas vêm do detector da seção 4.6 do notebook.</p>
+    O áudio é a faixa completa (35 s e 40 s) e as notas, a curva <code>f0</code> e as métricas vêm do detector da seção 7.5 do notebook, rodado no arquivo inteiro sem trocar preset.</p>
   </header>
 
   <div class="abas" role="tablist" aria-label="Faixa analisada" id="abas"></div>
@@ -268,6 +268,28 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       g.fillText(s + 's', xT(s), area.y + area.h + 15);
     }
 
+    // janela avaliada com gabarito
+    if (c.destaque) {
+      const xa = xT(c.destaque.inicio);
+      const xb = xT(c.destaque.fim);
+      g.fillStyle = 'rgba(255,255,255,.055)';
+      g.fillRect(xa, area.y, xb - xa, area.h);
+      g.save();
+      g.setLineDash([4, 4]);
+      g.strokeStyle = 'rgba(255,255,255,.4)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(Math.round(xa) + 0.5, area.y);
+      g.lineTo(Math.round(xa) + 0.5, area.y + area.h);
+      g.moveTo(Math.round(xb) + 0.5, area.y);
+      g.lineTo(Math.round(xb) + 0.5, area.y + area.h);
+      g.stroke();
+      g.restore();
+      g.textAlign = 'left';
+      g.fillStyle = 'rgba(232,237,243,.72)';
+      g.fillText('gabarito · ' + c.destaque.rotulo, xa + 5, area.y + 12);
+    }
+
     // máscara harmônica: pente h*f0 que acompanha a melodia
     const n = notaEm(t);
     if (estado.mascara) {
@@ -345,8 +367,8 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     }
 
     // curva f0 (quebrada nas pausas)
-    g.strokeStyle = 'rgba(196,216,241,.62)';
-    g.lineWidth = 1.1;
+    g.strokeStyle = 'rgba(196,216,241,.34)';
+    g.lineWidth = 1;
     g.beginPath();
     let iniciado = false;
     let anterior = -1;
@@ -360,12 +382,32 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     }
     g.stroke();
 
+    if (c.destaque) {
+      const xa = xT(c.destaque.inicio);
+      const xb = xT(c.destaque.fim);
+      g.fillStyle = 'rgba(255,255,255,.05)';
+      g.fillRect(xa, area.y, xb - xa, area.h);
+      g.save();
+      g.setLineDash([4, 4]);
+      g.strokeStyle = 'rgba(255,255,255,.35)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(Math.round(xa) + 0.5, area.y);
+      g.lineTo(Math.round(xa) + 0.5, area.y + area.h);
+      g.moveTo(Math.round(xb) + 0.5, area.y);
+      g.lineTo(Math.round(xb) + 0.5, area.y + area.h);
+      g.stroke();
+      g.restore();
+    }
+
     const ativa = notaEm(t);
     const altura = Math.max(3, (area.h / (mMax - mMin)) * 0.62);
     g.font = '10px ui-monospace, Consolas, monospace';
 
-    for (let i = 0; i < c.notas.length; i++) {
-      const n = c.notas[i];
+    const ordem = c.notas.filter((n) => n !== ativa)
+      .concat(ativa ? [ativa] : []);
+    for (let i = 0; i < ordem.length; i++) {
+      const n = ordem[i];
       const x1 = xT(n.t0);
       const x2 = Math.max(x1 + 1.5, xT(n.t1));
       const yy = yM(n.midi) - altura / 2;
@@ -528,9 +570,10 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       ['Cobertura', fmt(m.cobertura_pct, 1) + ' %'],
       ['Desvio calibrado', fmt(m.desvio_calib, 1) + ' cents'],
     ];
-    if (c.validacao) {
-      itens.push(['Gabarito (LCS)', fmt(c.validacao.percentual, 1) + ' % · '
-                  + c.validacao.recuperadas + '/' + c.validacao.total_esperado]);
+    if (c.destaque) {
+      itens.push(['LCS no trecho ' + c.destaque.rotulo,
+                  fmt(c.destaque.lcs_pct, 1) + ' % · '
+                  + c.destaque.recuperadas + '/' + c.destaque.total]);
     } else {
       itens.push(['Estabilidade', fmt(m.estabilidade, 1) + ' %']);
     }
@@ -600,20 +643,24 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     el('barra').setAttribute('aria-valuenow', String(Math.round(t * 100) / 100));
   }
 
+  function inicioMusical(c) {
+    return c.notas.length ? Math.max(0, c.notas[0].t0) : 0;
+  }
+
   function trocarCaso(i) {
     if (tocando) { tocando = false; pararFonte(); el('btn-play').textContent = 'Tocar'; }
     estado.caso = i;
-    deslocamento = 0;
+    deslocamento = inicioMusical(caso());
     sujo = true;
     Array.prototype.forEach.call(el('abas').children, (b, k) => {
       b.setAttribute('aria-selected', String(k === i));
     });
     montarResumo();
     montarChips();
-    atualizarTempo(0);
-    atualizarLeitura(0);
-    desenharEspectro(0);
-    desenharRoll(0);
+    atualizarTempo(deslocamento);
+    atualizarLeitura(deslocamento);
+    desenharEspectro(deslocamento);
+    desenharRoll(deslocamento);
   }
 
   function tempoDoEvento(cv, ev) {
@@ -698,8 +745,9 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
 
     montarResumo();
     montarChips();
-    atualizarTempo(0);
-    atualizarLeitura(0);
+    deslocamento = inicioMusical(caso());
+    atualizarTempo(deslocamento);
+    atualizarLeitura(deslocamento);
     requestAnimationFrame(laco);
   }
 

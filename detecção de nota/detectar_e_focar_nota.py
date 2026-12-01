@@ -673,8 +673,9 @@ def estimar_f0(mag_efetivo, mag_ataque, grid, df, cfg):
     y1 = logS[i_seguro, colunas]
     y2 = logS[i_seguro + 1, colunas]
     denominador = y0 - 2.0 * y1 + y2
-    delta = np.where(np.abs(denominador) > 1e-12,
-                     0.5 * (y0 - y2) / denominador, 0.0)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        delta = np.where(np.abs(denominador) > 1e-12,
+                         0.5 * (y0 - y2) / denominador, 0.0)
     delta = np.clip(delta, -0.5, 0.5)
     delta[(indices == 0) | (indices == grid.size - 1)] = 0.0
 
