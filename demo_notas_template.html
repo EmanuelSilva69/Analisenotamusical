@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Melodia processada — espectrograma, notas e máscara (Equipe 4 · PDS)</title>
+<title>Melodia processada: espectrograma, notas e máscara (Equipe 4 · PDS)</title>
 <style>
 :root{
   --bg:#0e1116; --painel:#151b23; --borda:#232c39; --texto:#e8edf3;
@@ -27,6 +27,7 @@ figure{margin:0;background:var(--painel);border:1px solid var(--borda);border-ra
 figcaption{color:var(--fraco);font-size:11.5px;line-height:1.5;margin-top:7px}
 canvas{display:block;width:100%;height:260px;border-radius:6px;cursor:crosshair;touch-action:manipulation}
 #pianoroll{height:200px;cursor:pointer}
+.recorte{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--fraco);margin:6px 0 0}
 .transporte{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:10px 12px}
 button.botao{appearance:none;font-family:inherit;font-size:13px;padding:8px 14px;border-radius:8px;border:1px solid var(--borda);background:#1b232e;color:var(--texto);cursor:pointer}
 button.primario{background:var(--acento);border-color:var(--acento);color:#08111d;font-weight:500;min-width:92px}
@@ -55,8 +56,9 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
 <main>
   <header>
     <h1>Melodia processada: espectrograma, notas detectadas e máscara harmônica</h1>
-    <p>Equipe 4 · Processamento Digital de Sinais (EECP0018) · UFMA · tema 8 — <em>notas de uma melodia curta</em>.
-    O áudio é a faixa completa (35 s e 40 s) e as notas, a curva <code>f0</code> e as métricas vêm do detector da seção 7.5 do notebook, rodado no arquivo inteiro sem trocar preset.</p>
+    <p>Equipe 4 · Processamento Digital de Sinais (EECP0018) · UFMA · tema 8 · <em>notas de uma melodia curta</em>.
+    Cada faixa traz os 15 s mais densos da gravação, reanalisados pelo detector da seção 4.6 do notebook.</p>
+    <p class="recorte" id="subtitulo"></p>
   </header>
 
   <div class="abas" role="tablist" aria-label="Faixa analisada" id="abas"></div>
@@ -76,10 +78,11 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
   <div class="transporte">
     <button class="botao primario" id="btn-play">Tocar</button>
     <button class="botao" id="btn-inicio">Início</button>
-    <div class="barra" id="barra" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuenow="0" aria-valuemax="10"><span><i id="progresso"></i></span></div>
-    <span class="tempo" id="tempo">0,00 / 10,00 s</span>
+    <div class="barra" id="barra" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuenow="0" aria-valuemax="15"><span><i id="progresso"></i></span></div>
+    <span class="tempo" id="tempo">0,00 / 15,00 s</span>
     <div class="seg" role="group" aria-label="Fonte de áudio">
       <button id="modo-original" aria-pressed="true">Áudio original</button>
+      <button id="modo-foco" aria-pressed="false">Nota em foco (IFFT)</button>
       <button id="modo-sintese" aria-pressed="false">Síntese das notas</button>
     </div>
     <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fraco)">
@@ -88,7 +91,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
   </div>
 
   <div class="leitura" aria-live="off">
-    <span class="cifra" id="cifra">—</span>
+    <span class="cifra" id="cifra">...</span>
     <span class="detalhe" id="detalhe">pausa</span>
     <span class="cents" id="cents"></span>
   </div>
@@ -126,6 +129,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
   const cacheBits = new Map();
   const cacheAudio = new Map();
   let ctx = null, fonte = null, tocando = false, inicioCtx = 0, deslocamento = 0, sujo = true;
+  let versaoTocar = 0;
   let indiceChip = -1;
 
   const el = (id) => document.getElementById(id);
@@ -263,7 +267,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       g.fillText(String(f), area.x - 6, yy + 4);
     }
     g.textAlign = 'center';
-    const passoT = c.duracao > 12 ? 2 : 1;
+    const passoT = dim.w < 640 ? 2 : 1;
     for (let s = 0; s <= Math.floor(c.duracao); s += passoT) {
       g.fillText(s + 's', xT(s), area.y + area.h + 15);
     }
@@ -286,8 +290,12 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       g.stroke();
       g.restore();
       g.textAlign = 'left';
-      g.fillStyle = 'rgba(232,237,243,.72)';
-      g.fillText('gabarito · ' + c.destaque.rotulo, xa + 5, area.y + 12);
+      g.font = '10px ui-monospace, Consolas, monospace';
+      const largura_rot = g.measureText(c.destaque.rotulo).width + 10;
+      g.fillStyle = 'rgba(11,14,19,.72)';
+      g.fillRect(xa + 4, area.y + 3, largura_rot, 14);
+      g.fillStyle = 'rgba(232,237,243,.9)';
+      g.fillText(c.destaque.rotulo, xa + 9, area.y + 13);
     }
 
     // máscara harmônica: pente h*f0 que acompanha a melodia
@@ -374,7 +382,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     let anterior = -1;
     for (let i = 0; i < c.f0.length; i++) {
       const tt = c.f0[i][0], ff = c.f0[i][1];
-      const m = 69 + 12 * Math.log2(ff / 440);
+      const m = 69 + 12 * Math.log2(ff / c.a4);
       if (m < mMin - 4 || m > mMax + 4 || tt - anterior > 0.08) iniciado = false;
       anterior = tt;
       const px = xT(tt), py = yM(m);
@@ -490,21 +498,24 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     const chave = c.nome + '|' + estado.modo;
     if (cacheAudio.has(chave)) return cacheAudio.get(chave);
     let buf;
-    if (estado.modo === 'original') {
-      buf = await ctx.decodeAudioData(b64bytes(c.audio_b64).buffer);
-    } else {
+    if (estado.modo === 'sintese') {
       buf = await sintetizar(c);
+    } else {
+      const fonte = estado.modo === 'foco' ? c.foco_b64 : c.audio_b64;
+      buf = await ctx.decodeAudioData(b64bytes(fonte).buffer);
     }
     cacheAudio.set(chave, buf);
     return buf;
   }
 
   async function tocar() {
+    const minha = ++versaoTocar;
     try {
       await garantirCtx();
       const c = caso();
       if (deslocamento >= c.duracao - 0.01) deslocamento = 0;
       const buf = await bufferAtual();
+      if (minha !== versaoTocar) return;
       pararFonte();
       fonte = ctx.createBufferSource();
       fonte.buffer = buf;
@@ -522,6 +533,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
 
   function pausar() {
     if (!tocando) return;
+    versaoTocar += 1;
     const t = posicao();
     tocando = false;
     pararFonte();
@@ -533,6 +545,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
   function buscar(t) {
     const c = caso();
     const alvo = Math.max(0, Math.min(c.duracao, t));
+    versaoTocar += 1;
     const estava = tocando;
     if (estava) { tocando = false; pararFonte(); }
     deslocamento = alvo;
@@ -553,8 +566,9 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     if (estava) { tocando = false; pararFonte(); }
     estado.modo = modo;
     deslocamento = Math.min(t, caso().duracao);
-    el('modo-original').setAttribute('aria-pressed', String(modo === 'original'));
-    el('modo-sintese').setAttribute('aria-pressed', String(modo === 'sintese'));
+    ['original', 'foco', 'sintese'].forEach((m) => {
+      el('modo-' + m).setAttribute('aria-pressed', String(m === estado.modo));
+    });
     sujo = true;
     if (estava) { void tocar(); }
     else { atualizarTempo(deslocamento); }
@@ -570,8 +584,8 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       ['Cobertura', fmt(m.cobertura_pct, 1) + ' %'],
       ['Desvio calibrado', fmt(m.desvio_calib, 1) + ' cents'],
     ];
-    if (c.destaque) {
-      itens.push(['LCS no trecho ' + c.destaque.rotulo,
+    if (c.destaque && c.destaque.lcs_pct != null) {
+      itens.push(['LCS · ' + c.destaque.rotulo_curto,
                   fmt(c.destaque.lcs_pct, 1) + ' % · '
                   + c.destaque.recuperadas + '/' + c.destaque.total]);
     } else {
@@ -583,6 +597,9 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     el('legenda-espectro').innerHTML = c.legenda_espectro;
     el('legenda-geral').innerHTML = c.legenda_geral;
     el('barra').setAttribute('aria-valuemax', String(c.duracao));
+    el('subtitulo').textContent = 'recorte ' + c.recorte.texto + ' · '
+      + fmt(c.duracao, 1) + ' s · banda ' + Math.round(c.banda[0]) + '–'
+      + Math.round(c.banda[1]) + ' Hz';
   }
 
   function montarChips() {
@@ -595,7 +612,10 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
       b.className = 'chip';
       b.textContent = n.cifra;
       b.title = n.cifra + ' (' + n.pt + ') · ' + fmt(n.t0, 2) + '–' + fmt(n.t1, 2) + ' s';
-      b.addEventListener('click', () => buscar(n.t0));
+      b.addEventListener('click', (ev) => {
+        buscar(n.t0);
+        if (ev.detail > 0) b.blur();
+      });
       box.appendChild(b);
     });
     indiceChip = -1;
@@ -607,7 +627,7 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     const n = notaEm(t);
     const cifra = el('cifra'), detalhe = el('detalhe'), cents = el('cents');
     if (!n) {
-      cifra.textContent = '—';
+      cifra.textContent = '...';
       detalhe.textContent = 'pausa / silêncio';
       cents.textContent = '';
     } else {
@@ -705,9 +725,16 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     });
 
     el('btn-play').addEventListener('click', () => { tocando ? pausar() : void tocar(); });
-    el('btn-inicio').addEventListener('click', () => { buscar(0); });
-    el('modo-original').addEventListener('click', () => { void trocarModo('original'); });
-    el('modo-sintese').addEventListener('click', () => { void trocarModo('sintese'); });
+    el('btn-inicio').addEventListener('click', (ev) => {
+      buscar(inicioMusical(caso()));
+      if (ev.detail > 0) el('btn-inicio').blur();
+    });
+    ['original', 'foco', 'sintese'].forEach((m) => {
+      el('modo-' + m).addEventListener('click', (ev) => {
+        void trocarModo(m);
+        if (ev.detail > 0) el('modo-' + m).blur();
+      });
+    });
     el('chk-mascara').addEventListener('change', (ev) => {
       estado.mascara = ev.target.checked;
       sujo = true;
@@ -727,16 +754,24 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px
     });
 
     document.addEventListener('keydown', (ev) => {
-      // botões e o slider já tratam teclado por conta própria
       const alvo = ev.target;
-      if (alvo && alvo.closest
-          && alvo.closest('button, input, textarea, [role="slider"]')) return;
+      const tag = alvo && alvo.tagName;
+      const perto = (sel) => alvo && alvo.closest && alvo.closest(sel);
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (ev.code === 'Space') {
+        // botão focado já responde ao espaço por conta própria
+        if (perto('button')) return;
         ev.preventDefault();
         tocando ? pausar() : void tocar();
-      } else if (ev.key === 'ArrowLeft') {
+        return;
+      }
+      // a barra de progresso trata as setas sozinha
+      if (perto('[role="slider"]')) return;
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
         buscar(posicao() - 0.5);
       } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
         buscar(posicao() + 0.5);
       }
     });

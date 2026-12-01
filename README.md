@@ -25,7 +25,9 @@ Os WAVs são carregados de `audios_teste/`; quando ausentes (por exemplo, no Col
 
 ## Demo interativa
 
-[`demo_notas_melodia.html`](demo_notas_melodia.html) — arquivo único de 3,6 MB, sem dependências: abre com duplo clique e toca a faixa completa — 35 s de Für Elise e 40 s de Pink Panther — com o áudio embutido em base64. O cursor acompanha o áudio sobre o espectrograma, o piano roll acende as 127 (ou 77) notas detectadas, o pente harmônico `h·f0` mostra a máscara que isola a melodia e a barra de leitura exibe nota, frequência e desvio em cents. A janela avaliada com gabarito (`5–15 s`) aparece destacada no gráfico. Há alternância entre **áudio original** e **síntese das notas**, seleção de faixa, navegação por clique, barra de progresso, chips de nota e teclado (espaço, setas).
+[`demo_notas_melodia.html`](demo_notas_melodia.html) — arquivo único de 2,7 MB, sem dependências: abre com duplo clique e toca os 15 s mais densos de cada faixa (`5–20 s` da Für Elise, `22–37 s` do Pink Panther), com o áudio embutido em base64. O eixo mostra sempre `0–15 s`; o recorte original aparece no subtítulo. O cursor acompanha o áudio, o piano roll acende as 69 (ou 35) notas, o pente harmônico `h·f0` mostra a máscara e a barra de leitura exibe nota, frequência e desvio em cents.
+
+O seletor de áudio tem três fontes: **áudio original**, **nota em foco (IFFT)** — a ISTFT da máscara harmônica com o fundo a −18 dB — e **síntese das notas** (seno + 2º harmônico, envelope de 15 ms, gerada no Web Audio). Trocar de fonte durante a reprodução preserva a posição do cursor. A janela de gabarito (`5–15 s` da gravação, `0–10 s` na demo) fica destacada com `LCS 92,6 % · 25/27`; no Pink Panther o destaque é o solo `24–34 s`.
 
 Para regerar depois de mexer no catálogo ou nos WAVs:
 
@@ -33,7 +35,9 @@ Para regerar depois de mexer no catálogo ou nos WAVs:
 .venv/Scripts/python.exe gerar_demo_html.py
 ```
 
-O gerador lê `resultados_p3.json` (notas, métricas, validação) e os WAVs de `audios_teste/`, recalcula o espectrograma de imagem e injeta tudo no template `demo_notas_template.html`.
+O gerador lê as células de definição do notebook, reexecuta `dn_processar` sobre cada recorte de 15 s, calcula a ISTFT da máscara (para o modo "nota em foco"), monta o espectrograma de imagem e injeta tudo no template `demo_notas_template.html`. O notebook não é alterado.
+
+Resultados dos recortes: Für Elise `5–20 s` com 69 notas, cobertura 98,8 %, A4 441,25 Hz, desvio 3,4 cents, LCS 25/27; Pink Panther `22–37 s` com 35 notas, cobertura 75,3 %, A4 436,18 Hz, desvio 10,1 cents, estabilidade 91,9 %.
 
 ## Estrutura
 
